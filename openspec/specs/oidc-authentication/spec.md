@@ -113,3 +113,35 @@ The system SHALL assign initial brick ownership on first database creation based
 #### Scenario: Bootstrap after first users exist
 - **WHEN** the database already has users and brick_state rows
 - **THEN** the bootstrap logic SHALL NOT reassign brick ownership
+
+### Requirement: API resource-server tokens (read-only service access)
+
+The system SHALL accept Pocket ID API access tokens (RFC 8707 resource tokens issued via the client-credentials grant) as Bearer credentials on auth-required read endpoints, so service users can read the app with limited permissions and no session. Bearer tokens SHALL be validated against the Pocket ID JWKS (signature, issuer, audience, expiry) and SHALL require the read permission. All write endpoints SHALL remain session-only, so holders of the read permission are truly read-only.
+
+#### Scenario: Auth-required read with valid read token
+- **WHEN** a request to `GET /api/transfers/:id/comments` or `GET /api/uploads/:filename` carries `Authorization: Bearer <token>` where the token's audience is `OIDC_API_RESOURCE` and its scopes include `read:bricks` (or `write:bricks`, which implies read)
+- **THEN** the system SHALL accept the request as authenticated; for comments, `huzzahedByMe` SHALL be `false` since machine tokens have no user
+
+#### Scenario: Auth-required read without credentials
+- **WHEN** a request to an auth-required read endpoint carries no session cookie and no Bearer token
+- **THEN** the system SHALL return a 401 status
+
+#### Scenario: Token with missing scope
+- **WHEN** a request carries a valid Bearer token whose scopes include neither `read:bricks` nor `write:bricks`
+- **THEN** the system SHALL return a 403 status
+
+#### Scenario: Invalid or expired token
+- **WHEN** a request carries a Bearer token with an invalid signature, wrong issuer or audience, or past expiry
+- **THEN** the system SHALL return a 401 status
+
+#### Scenario: Bearer token on write endpoint
+- **WHEN** a request to any write endpoint (transfer, seize, story edit, image upload/delete, comment, huzzah, blot, chisel) carries only a Bearer token and no session cookie
+- **THEN** the system SHALL return a 401 status, since writes require a session
+
+#### Scenario: API resource unconfigured
+- **WHEN** `OIDC_API_RESOURCE` (or `API_RESOURCE`) is empty or unset and a request carries a Bearer token
+- **THEN** the system SHALL reject the token with a 401 status while session authentication keeps working
+
+#### Scenario: Public reads need no token
+- **WHEN** a request targets a public endpoint (`/api/bricks`, `/api/transfers`, `/api/transfers/:id/story`, `/api/flags`, `/api/environment`)
+- **THEN** the system SHALL serve it with no authentication, with or without a Bearer token

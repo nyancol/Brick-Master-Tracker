@@ -31,6 +31,7 @@ import {
   findDevTestUser,
   upsertUser,
 } from "./auth.js";
+import { requireReadApi, READ_SCOPE, WRITE_SCOPE } from "./apiAuth.js";
 
 const SqliteStore = createSqliteStore(session);
 
@@ -380,6 +381,12 @@ const swaggerSpec = swaggerJsdoc({
           type: "apiKey",
           in: "cookie",
           name: "connect.sid",
+        },
+        bearerAuth: {
+          type: "http",
+          scheme: "bearer",
+          bearerFormat: "JWT",
+          description: `Pocket ID API token (RFC 8707 resource access token). Requires scope ${READ_SCOPE} for reads, ${WRITE_SCOPE} for future writes.`,
         },
       },
     },
@@ -1859,6 +1866,7 @@ app.delete("/transfers/:id/images/:imageId", requireAuth, (req, res) => {
 });
 
 // GET /transfers/:id/comments — marginalia glosses (oldest first)
+// Auth: session cookie OR Bearer API token with `read:bricks` scope (M2M read-only).
 /**
  * @openapi
  * /transfers/{id}/comments:
@@ -1868,6 +1876,7 @@ app.delete("/transfers/:id/images/:imageId", requireAuth, (req, res) => {
  *     operationId: getTransferComments
  *     security:
  *       - cookieAuth: []
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
@@ -1891,10 +1900,11 @@ app.delete("/transfers/:id/images/:imageId", requireAuth, (req, res) => {
  *             schema:
  *               $ref: "#/components/schemas/Error"
  */
-app.get("/transfers/:id/comments", requireAuth, (req, res) => {
+app.get("/transfers/:id/comments", requireReadApi, (req, res) => {
   try {
     const transferId = Number(req.params.id);
-    const userId = req.session.user!.id;
+    // Session users get personalized huzzahedByMe; M2M tokens have no user.
+    const userId = req.session.user?.id ?? 0;
 
     const transfer = db
       .prepare("SELECT id FROM transfer_history WHERE id = ?")
@@ -2296,7 +2306,7 @@ app.delete("/transfers/:id/comments/:commentId", requireAuth, (req, res) => {
   }
 });
 
-// GET /api/uploads/:filename — serve image (authenticated)
+// GET /api/uploads/:filename — serve image (session OR read-scoped API token)
 /**
  * @openapi
  * /uploads/{filename}:
@@ -2306,6 +2316,7 @@ app.delete("/transfers/:id/comments/:commentId", requireAuth, (req, res) => {
  *     operationId: getUploadedImage
  *     security:
  *       - cookieAuth: []
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: filename
@@ -2328,7 +2339,7 @@ app.delete("/transfers/:id/comments/:commentId", requireAuth, (req, res) => {
  *             schema:
  *               $ref: "#/components/schemas/Error"
  */
-app.get("/uploads/:filename", requireAuth, (req, res) => {
+app.get("/uploads/:filename", requireReadApi, (req, res) => {
   try {
     const filename = req.params.filename;
 

@@ -33,6 +33,7 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "express-session": "^1.19.0",
+    "jose": "^6.2.18",
     "lucide-react": "^0.545.0",
     "multer": "^2.2.0",
     "openid-client": "^6.8.7",

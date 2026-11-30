@@ -1,4 +1,5 @@
 import type { Logger } from "pino";
+import type { ApiToken } from "./apiAuth.js";
 
 declare global {
   namespace Express {
@@ -9,6 +10,12 @@ declare global {
        * links log records to their traces in the observability backend.
        */
       log: Logger;
+      /**
+       * Verified Pocket ID API (resource-server) token, set by
+       * `requireReadApi` when the request authenticated via Bearer instead
+       * of a session cookie. Absent for session-authenticated requests.
+       */
+      apiToken?: ApiToken;
     }
   }
 }
