@@ -37,6 +37,7 @@ import {
   getDevTestUsers,
   findDevTestUser,
   upsertUser,
+  ensureDefaultServiceUser,
 } from "./auth.js";
 import {
   requireReadApi,
@@ -177,8 +178,8 @@ const upload = multer({
  *           type: string
  *         role:
  *           type: string
- *           enum: [knight, visitor]
- *           description: Participation role derived from OIDC group membership
+ *           enum: [knight, visitor, service]
+ *           description: Participation role derived from OIDC group membership (service = technical user acting via API tokens)
  *         avatarUrl:
  *           type: string
  *           nullable: true
@@ -273,7 +274,7 @@ const upload = multer({
  *           type: string
  *         authorRole:
  *           type: string
- *           enum: [knight, visitor]
+ *           enum: [knight, visitor, service]
  *         body:
  *           type: string
  *         createdAt:
@@ -303,6 +304,11 @@ const app = express();
 app.set("trust proxy", 1);
 
 await initOidc();
+
+// Technical/service users (e.g. santa-bot) always exist, in every environment:
+// Bearer API tokens map their `sub` to this row to transfer bricks and gloss
+// the chronicles. Seeding is idempotent and never downgrades the role.
+ensureDefaultServiceUser();
 
 if (isDevLoginEnabled()) {
   seedDevUsers();
@@ -749,7 +755,7 @@ app.get("/auth/me", (req, res) => {
  *                         type: string
  *                       role:
  *                         type: string
- *                         enum: [knight, visitor]
+ *                         enum: [knight, visitor, service]
  */
 app.get("/auth/dev", (_req, res) => {
   if (isDevLoginEnabled()) {
@@ -1149,6 +1155,11 @@ app.put("/transfers/:id/story", requireAuth, (req, res) => {
  *   post:
  *     tags: [Transfers]
  *     summary: Transfer a brick to a new holder
+ *     description: >
+ *       Regular knights may only transfer the red brick they currently hold,
+ *       and only to knight (or service) recipients; the blue brick must be
+ *       seized instead. Service users act with close-to-admin permissions:
+ *       they may transfer either brick from any holder to any user.
  *     operationId: transferBrick
  *     security:
  *       - cookieAuth: []
@@ -1197,7 +1208,8 @@ app.put("/transfers/:id/story", requireAuth, (req, res) => {
  *         description: >
  *           Only knights who are the current holder can transfer. The blue brick
  *           (Shame) cannot be transferred by anyone — it must be seized via
- *           /bricks/blue/seize.
+ *           /bricks/blue/seize. Service users are exempt: they may transfer
+ *           either brick from any holder to any user.
  *         content:
  *           application/json:
  *             schema:
@@ -1213,12 +1225,6 @@ app.post("/bricks/:color/transfer", requireWriteApi, (req, res) => {
     return;
   }
   const brickColor = color as "red" | "blue";
-
-  if (color === "blue") {
-    countTransfer("blue", "error");
-    res.status(403).json({ error: "The Shame cannot be given — it must be seized" });
-    return;
-  }
 
   if (typeof to !== "number" || !Number.isInteger(to)) {
     countTransfer(brickColor, "error");
@@ -1243,9 +1249,20 @@ app.post("/bricks/:color/transfer", requireWriteApi, (req, res) => {
   const currentUser = db.prepare("SELECT role FROM users WHERE id = ?").get(currentUserId) as
     { role: string } | undefined;
 
-  if (!currentUser || currentUser.role !== "knight") {
+  if (!currentUser || (currentUser.role !== "knight" && currentUser.role !== "service")) {
     countTransfer(brickColor, "error");
     res.status(403).json({ error: "Only knights can transfer this brick" });
+    return;
+  }
+
+  // Service users act with close-to-admin permissions: they may move any
+  // brick (red or blue) from any holder to any user, bypassing the
+  // holder-only and knight-recipient rules that bind regular knights.
+  const isService = currentUser.role === "service";
+
+  if (color === "blue" && !isService) {
+    countTransfer("blue", "error");
+    res.status(403).json({ error: "The Shame cannot be given — it must be seized" });
     return;
   }
 
@@ -1266,7 +1283,7 @@ app.post("/bricks/:color/transfer", requireWriteApi, (req, res) => {
         return { error: "Brick not found", status: 404 };
       }
 
-      if (current.holder_id !== currentUserId) {
+      if (!isService && current.holder_id !== currentUserId) {
         return {
           error: "Only the current holder can transfer this brick",
           status: 403,
@@ -1286,7 +1303,7 @@ app.post("/bricks/:color/transfer", requireWriteApi, (req, res) => {
         return { error: "Invalid recipient", status: 400 };
       }
 
-      if (recipient.role !== "knight") {
+      if (!isService && recipient.role !== "knight" && recipient.role !== "service") {
         return {
           error: "Recipient is not a participant — only knights can hold the brick",
           status: 400,
@@ -1415,7 +1432,7 @@ app.post("/bricks/blue/seize", requireWriteApi, (req, res) => {
   const currentUser = db.prepare("SELECT role FROM users WHERE id = ?").get(currentUserId) as
     { role: string } | undefined;
 
-  if (!currentUser || currentUser.role !== "knight") {
+  if (!currentUser || (currentUser.role !== "knight" && currentUser.role !== "service")) {
     countSeize("error");
     res.status(403).json({ error: "Only knights can seize the Shame" });
     return;
@@ -1920,7 +1937,8 @@ app.get("/transfers/:id/comments", requireReadApi, (req, res) => {
         id: r.id,
         authorId: r.author_id,
         authorName: r.author_name ?? "Unknown",
-        authorRole: r.author_role === "visitor" ? "visitor" : "knight",
+        authorRole:
+          r.author_role === "visitor" || r.author_role === "service" ? r.author_role : "knight",
         body: r.body,
         createdAt: new Date(r.created_at).toISOString(),
         blottedAt: r.blotted_at === null ? null : new Date(r.blotted_at).toISOString(),
@@ -2031,7 +2049,7 @@ app.post("/transfers/:id/comments", requireWriteApi, (req, res) => {
       id: info.lastInsertRowid as number,
       authorId: userId,
       authorName: user.username,
-      authorRole: user.role === "visitor" ? "visitor" : "knight",
+      authorRole: user.role === "visitor" || user.role === "service" ? user.role : "knight",
       body: trimmed,
       createdAt: new Date(now).toISOString(),
       blottedAt: null,

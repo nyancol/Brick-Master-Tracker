@@ -445,10 +445,10 @@ function inkClass(ink: InkName): string {
   return `ink-${ink}`;
 }
 
-function WaxSeal({ name, role }: { name: string; role: "knight" | "visitor" }) {
+function WaxSeal({ name, role }: { name: string; role: "knight" | "visitor" | "service" }) {
   return (
     <span
-      className={`wax-seal ${role === "knight" ? "wax-seal--knight" : "wax-seal--visitor"}`}
+      className={`wax-seal ${role === "knight" ? "wax-seal--knight" : role === "service" ? "wax-seal--service" : "wax-seal--visitor"}`}
       aria-hidden="true"
     >
       {(name[0] ?? "?").toUpperCase()}
@@ -607,6 +607,11 @@ function Marginalia({ transferId, currentUser }: { transferId: number; currentUs
                     {comment.authorRole === "visitor" && (
                       <span className="text-[10px] font-mono text-muted-foreground">
                         ˚{t("role.visitor")}˚
+                      </span>
+                    )}
+                    {comment.authorRole === "service" && (
+                      <span className="text-[10px] font-mono text-muted-foreground">
+                        ˚{t("role.service")}˚
                       </span>
                     )}
                     <span className="font-mono text-[10px] text-muted-foreground">

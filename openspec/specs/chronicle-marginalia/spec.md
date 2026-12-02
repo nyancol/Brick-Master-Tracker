@@ -8,7 +8,7 @@ Let any authenticated user annotate chronicle entries with period-styled glosses
 
 ### Requirement: Glossing open to knights and visitors
 
-The system SHALL allow any authenticated user — regardless of role (`knight` or `visitor`) — to inscribe a gloss (comment) on any chronicle entry (transfer). Visitors SHALL remain unable to hold or transfer bricks; this requirement grants them only the right to gloss.
+The system SHALL allow any authenticated user — regardless of role (`knight`, `visitor`, or `service`) — to inscribe a gloss (comment) on any chronicle entry (transfer). Visitors SHALL remain unable to hold or transfer bricks; this requirement grants them only the right to gloss.
 
 #### Scenario: Knight inscribes a gloss
 - **WHEN** an authenticated user with `role = 'knight'` sends `POST /api/transfers/:id/comments` with a valid body
@@ -17,6 +17,10 @@ The system SHALL allow any authenticated user — regardless of role (`knight` o
 #### Scenario: Visitor inscribes a gloss
 - **WHEN** an authenticated user with `role = 'visitor'` sends `POST /api/transfers/:id/comments` with a valid body
 - **THEN** the system SHALL create the gloss with that user as author (no 403 based on role)
+
+#### Scenario: Service user inscribes a gloss via API token
+- **WHEN** a request to `POST /api/transfers/:id/comments` carries a valid Bearer token with `write:bricks` scope whose `sub` maps to the service user
+- **THEN** the system SHALL create the gloss with the service user as author
 
 #### Scenario: Unauthenticated user attempts to gloss
 - **WHEN** a request without a valid session is sent to `POST /api/transfers/:id/comments`

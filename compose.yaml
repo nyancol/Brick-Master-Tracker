@@ -8,23 +8,52 @@ services:
     ports:
       - "5000:5000"
     environment:
-      DB_PATH: /app/data/brick.db
-      IMAGE_PATH: /app/data/uploads
-      # Pin inside the container: .env's DATA_PATH=./brick-tracker-data is a
-      # host-dev value and would make db.ts mkdir a root-owned path (EACCES).
+      # All runtime config arrives via interpolation (shell environment,
+      # --env-file flag, or the project-directory .env auto-loaded by
+      # compose) — deliberately NO service-level env_file (secret-santa
+      # pattern): a missing file must never fail `compose config`, and
+      # every value stays overridable per deployment. Preprod passes
+      # --env-file .env.preprod (see compose.preprod.yaml, mise tasks).
+      DB_PATH: "${DB_PATH:-/app/data/brick.db}"
+      IMAGE_PATH: "${IMAGE_PATH:-/app/data/uploads}"
+      # Pin inside the container: a host-dev DATA_PATH=./brick-tracker-data
+      # would make db.ts mkdir a root-owned path (EACCES).
       DATA_PATH: /app/data
+      PORT: "${PORT:-5000}"
+      APP_URL: "${APP_URL:-}"
+      NODE_ENV: "${NODE_ENV:-}"
+      DEV_LOGIN: "${DEV_LOGIN:-}"
+      SESSION_SECRET: "${SESSION_SECRET:-}"
+      OIDC_ISSUER: "${OIDC_ISSUER:-}"
+      OIDC_CLIENT_ID: "${OIDC_CLIENT_ID:-}"
+      OIDC_CLIENT_SECRET: "${OIDC_CLIENT_SECRET:-}"
+      OIDC_REDIRECT_URL: "${OIDC_REDIRECT_URL:-}"
+      OIDC_OWNER_RED: "${OIDC_OWNER_RED:-}"
+      OIDC_OWNER_BLUE: "${OIDC_OWNER_BLUE:-}"
+      OIDC_GROUP_KNIGHTS: "${OIDC_GROUP_KNIGHTS:-Les Chevaliers de l'Amitié}"
+      OIDC_GROUP_VISITORS: "${OIDC_GROUP_VISITORS:-Les Visiteurs}"
+      OIDC_GROUP_SERVICE: "${OIDC_GROUP_SERVICE:-}"
+      OIDC_API_RESOURCE: "${OIDC_API_RESOURCE:-}"
+      API_RESOURCE: "${API_RESOURCE:-}"
+      API_READ_SCOPE: "${API_READ_SCOPE:-read:bricks}"
+      API_WRITE_SCOPE: "${API_WRITE_SCOPE:-write:bricks}"
+      SERVICE_SUB: "${SERVICE_SUB:-client-631868e5-bc1f-46f2-9056-8ed7da1d3d1b}"
+      SERVICE_EMAIL: "${SERVICE_EMAIL:-santa-bot@patates.club}"
+      SERVICE_USERNAME: "${SERVICE_USERNAME:-santa-bot}"
+      SERVICE_DISPLAY_NAME: "${SERVICE_DISPLAY_NAME:-santa-bot}"
       # Telemetry: OTLP endpoint of the standalone observability stack
       # (obs/compose.yaml, service `lgtm` on the shared `telemetry` network).
-      # Override or empty from .env to disable telemetry.
+      # Override or empty to disable telemetry.
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4318}
+      OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: "${OTEL_EXPORTER_OTLP_LOGS_ENDPOINT:-}"
+      OTEL_RESOURCE_ATTRIBUTES: "${OTEL_RESOURCE_ATTRIBUTES:-}"
+      OTEL_SDK_DISABLED: "${OTEL_SDK_DISABLED:-}"
       OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-brick-tracker}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       SLOW_QUERY_THRESHOLD_MS: ${SLOW_QUERY_THRESHOLD_MS:-100}
       # Environment identity (drives the UI environment badge). Pinned here
-      # like DATA_PATH: a .env value must never make prod claim another env.
+      # like DATA_PATH: env-provided values must never make prod claim another env.
       APP_ENV: production
-    env_file:
-      - .env
     networks:
       - caddy_public
       - telemetry

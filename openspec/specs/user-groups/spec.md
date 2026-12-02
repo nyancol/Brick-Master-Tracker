@@ -2,17 +2,21 @@
 
 ## Purpose
 
-Derive and persist a per-user role (`knight` or `visitor`) from OIDC group memberships, expose it through the API, and reflect it in the UI (visitor banner and header role badge).
+Derive and persist a per-user role (`knight`, `visitor`, or `service`) from OIDC group memberships, expose it through the API, and reflect it in the UI (visitor banner and header role badge).
 
 ## Requirements
 
 ### Requirement: User role derivation from OIDC groups
 
-The system SHALL derive a user role (`knight` or `visitor`) from the OIDC `groups` claim at login: membership in the knights group yields `knight`, membership in the visitors group (or absence of any recognized group) yields `visitor`. Membership in both groups SHALL resolve to `knight`. The knights and visitors group names SHALL be configurable via the `OIDC_GROUP_KNIGHTS` and `OIDC_GROUP_VISITORS` environment variables, defaulting to `Les Chevaliers de l'Amitié` and `Les Visiteurs` respectively.
+The system SHALL derive a user role (`knight`, `visitor`, or `service`) from the OIDC `groups` claim at login: membership in the configured service group yields `service`, membership in the knights group yields `knight`, membership in the visitors group (or absence of any recognized group) yields `visitor`. A user whose subject is a reserved service subject (e.g. the default `santa-bot` client id) SHALL always resolve to `service` regardless of groups. Membership in both knights and visitors groups SHALL resolve to `knight`; membership in the service group takes precedence over both. The knights, visitors, and service group names SHALL be configurable via the `OIDC_GROUP_KNIGHTS`, `OIDC_GROUP_VISITORS`, and `OIDC_GROUP_SERVICE` environment variables, defaulting to `Les Chevaliers de l'Amitié` and `Les Visiteurs` respectively (`OIDC_GROUP_SERVICE` unset by default).
 
 #### Scenario: User in the knights group logs in
 - **WHEN** a user logs in via OIDC and their `groups` claim contains the configured knights group name
 - **THEN** the system SHALL store `role = 'knight'` for that user
+
+#### Scenario: Service user logs in or presents a token subject
+- **WHEN** a login or token subject matches a reserved service subject, or the `groups` claim contains the configured service group name
+- **THEN** the system SHALL store `role = 'service'` for that user
 
 #### Scenario: User in the visitors group logs in
 - **WHEN** a user logs in via OIDC and their `groups` claim contains the configured visitors group name but not the knights group
@@ -28,7 +32,7 @@ The system SHALL derive a user role (`knight` or `visitor`) from the OIDC `group
 
 ### Requirement: Role persistence on users
 
-The system SHALL persist the derived role in a `role` column on the `users` table (`'knight'` or `'visitor'`), refreshed on every login together with the other profile claims. Existing users at migration time SHALL be backfilled as `knight`.
+The system SHALL persist the derived role in a `role` column on the `users` table (`'knight'`, `'visitor'`, or `'service'`), refreshed on every login together with the other profile claims, except that a reserved service subject SHALL always persist as `'service'`. Existing users at migration time SHALL be backfilled as `knight`. Databases created before the `service` role existed SHALL have their `role` CHECK constraint widened to admit it, preserving all rows.
 
 #### Scenario: Role refreshed on re-login
 - **WHEN** a returning user logs in again after their group membership changed at the OIDC provider
@@ -57,6 +61,10 @@ The app SHALL show a friendly banner to visitors explaining that visitors watch 
 #### Scenario: Knight sees no banner
 - **WHEN** a user with `role = 'knight'` views the home page
 - **THEN** no visitor banner SHALL be displayed
+
+#### Scenario: Service user sees no visitor banner and a Service badge
+- **WHEN** a user with `role = 'service'` views the home page
+- **THEN** no visitor banner SHALL be displayed, and the header badge SHALL display the localized service role
 
 #### Scenario: Role badge in header
 - **WHEN** any authenticated user views the app

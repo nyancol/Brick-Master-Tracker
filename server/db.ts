@@ -84,7 +84,7 @@ sqlite.exec(`
     email TEXT NOT NULL,
     display_name TEXT NOT NULL,
     username TEXT NOT NULL DEFAULT '',
-    role TEXT NOT NULL DEFAULT 'knight' CHECK (role IN ('knight','visitor')),
+    role TEXT NOT NULL DEFAULT 'knight' CHECK (role IN ('knight','visitor','service')),
     avatar_url TEXT,
     created_at INTEGER NOT NULL
   );
@@ -106,9 +106,58 @@ if (!columnExists("users", "username")) {
 // Existing users backfill as 'knight' so current participants keep participating.
 if (!columnExists("users", "role")) {
   sqlite.exec(
-    "ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'knight' CHECK (role IN ('knight','visitor'))",
+    "ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'knight' CHECK (role IN ('knight','visitor','service'))",
   );
   logger.info("Added role column to users table (backfilled existing users as knight)");
+}
+
+// Widen the role CHECK on pre-existing databases created before the 'service'
+// role existed. SQLite cannot ALTER a CHECK constraint, so rebuild the table
+// preserving all rows when the stored schema still excludes 'service'.
+function usersRoleCheckNeedsWidening(): boolean {
+  const row = sqlite
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'")
+    .get() as { sql: string } | undefined;
+  const sql = row?.sql ?? "";
+  if (!sql.includes("role")) return false;
+  return !sql.includes("'service'");
+}
+
+if (columnExists("users", "role") && usersRoleCheckNeedsWidening()) {
+  logger.info("Widening users.role CHECK constraint to include 'service'");
+  sqlite.exec("PRAGMA foreign_keys = OFF");
+  try {
+    sqlite.exec("BEGIN");
+    sqlite.exec(`
+      CREATE TABLE users_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        sub TEXT UNIQUE NOT NULL,
+        email TEXT NOT NULL,
+        display_name TEXT NOT NULL,
+        username TEXT NOT NULL DEFAULT '',
+        role TEXT NOT NULL DEFAULT 'knight' CHECK (role IN ('knight','visitor','service')),
+        avatar_url TEXT,
+        created_at INTEGER NOT NULL
+      );
+    `);
+    sqlite.exec(`
+      INSERT INTO users_new (id, sub, email, display_name, username, role, avatar_url, created_at)
+      SELECT id, sub, email, display_name, username, role, avatar_url, created_at FROM users;
+    `);
+    sqlite.exec("DROP TABLE users;");
+    sqlite.exec("ALTER TABLE users_new RENAME TO users;");
+    sqlite.exec("COMMIT");
+  } catch (err) {
+    try {
+      sqlite.exec("ROLLBACK");
+    } catch {
+      // ignore rollback errors; original table is untouched on failure
+    }
+    throw err;
+  } finally {
+    sqlite.exec("PRAGMA foreign_keys = ON");
+  }
+  logger.info("Widened users.role CHECK constraint to include 'service'");
 }
 
 // Check if old TEXT column schema exists and migrate

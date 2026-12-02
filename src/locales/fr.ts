@@ -50,6 +50,7 @@ const fr: Widen<typeof en> = {
   role: {
     knight: "Chevalier",
     visitor: "Visiteur",
+    service: "Service",
   },
   visitor: {
     banner: "Les Visiteurs regardent, les Chevaliers de l'Amitié portent la brique.",

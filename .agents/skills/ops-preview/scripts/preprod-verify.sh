@@ -12,7 +12,7 @@ fail() { printf 'RED: %s\n' "$*"; FAIL=1; }
 pass() { printf 'GREEN: %s\n' "$*"; }
 cerr() { printf 'ERROR: %s\n' "$*"; CHECK_ERR=1; }
 
-HOST_PORT="${HOST_PORT:-$(grep -E '^HOST_PORT=' .env.preprod 2>/dev/null | cut -d= -f2)}"
+HOST_PORT="${HOST_PORT:-$(grep -E '^HOST_PORT=' .env.preprod 2>/dev/null | cut -d= -f2 || true)}"
 HOST_PORT="${HOST_PORT:-5173}"
 
 # shellcheck disable=SC2086

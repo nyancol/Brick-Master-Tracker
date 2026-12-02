@@ -505,6 +505,10 @@ a.bevel:active {
   background: radial-gradient(circle at 35% 30%, #a89a8a, #6e6357 70%);
   color: rgba(255, 255, 255, 0.85);
 }
+.wax-seal--service {
+  background: radial-gradient(circle at 35% 30%, #9fd8e8, #3f7d99 70%, #2a5a70);
+  color: rgba(255, 255, 255, 0.9);
+}
 
 /* ---- Marginalia: huzzah micro-pop ---- */
 @keyframes huzzah-pop {

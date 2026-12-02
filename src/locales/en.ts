@@ -44,6 +44,7 @@ const en = {
   role: {
     knight: "Knight",
     visitor: "Visitor",
+    service: "Service",
   },
   visitor: {
     banner: "Visitors behold from þe ramparts — only þe Knights of Friendship carry þe brick.",
