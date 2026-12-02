@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Persistent visual indicator of which deployment environment the user is viewing. The footer shows the environment label («dev» / «staging») in non-production environments and renders nothing in production. Identity comes from the `APP_ENV` environment variable, not feature flags — deployment identity belongs in env config.
+Persistent visual indicator of which deployment environment the user is viewing. The footer shows the environment label («dev» / «staging») in non-production environments and renders nothing in production. Identity comes from the `APP_ENV` environment variable — deployment identity belongs in env config.
 
 ## Requirements
 
@@ -57,10 +57,3 @@ The badge label text SHALL exist in both the en and fr locale dictionaries, and 
 #### Scenario: Both themes
 - **WHEN** the theme is toggled between Day and Dungeon
 - **THEN** the badge remains visible and legible in both
-
-### Requirement: Demo flag removal
-The `ui-demo-badge` flag introduced for pipeline verification SHALL be removed from the shared flag registry and from all three flag definition files. The flag system itself SHALL remain unchanged.
-
-#### Scenario: Registry no longer contains the demo flag
-- **WHEN** the flag registry, `flags.dev.json`, `flags.preprod.json`, and `flags.prod.json` are inspected
-- **THEN** no `ui-demo-badge` entry exists in any of them

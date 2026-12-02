@@ -76,7 +76,6 @@ flowchart LR
 ├── mise.toml                   # Dev tools + preprod tasks (preprod-up/down/logs)
 │
 ├── shared/
-│   ├── flags.ts                 # Feature flag registry (server + client)
 │   └── types.ts                 # API payload types — single source of truth
 │
 ├── server/
@@ -84,7 +83,6 @@ flowchart LR
 │   ├── app.ts                  # Express app: handlers, validation, logging
 │   ├── auth.ts                 # OIDC flow, sessions, users, dev test login
 │   ├── db.ts                   # SQLite init, schema creation, migrations, seed
-│   ├── flags.ts                # OpenFeature/flagd bootstrap + evaluation
 │   ├── env.ts                  # APP_ENV environment identity
 │   ├── logger.ts               # pino structured logging (dev/prod/OTLP modes)
 │   ├── telemetry.ts            # OpenTelemetry SDK bootstrap (OTLP-gated)
