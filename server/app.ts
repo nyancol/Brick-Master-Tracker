@@ -1155,6 +1155,11 @@ app.put("/transfers/:id/story", requireAuth, (req, res) => {
  *   post:
  *     tags: [Transfers]
  *     summary: Transfer a brick to a new holder
+ *     description: >
+ *       Regular knights may only transfer the red brick they currently hold,
+ *       and only to knight (or service) recipients; the blue brick must be
+ *       seized instead. Service users act with close-to-admin permissions:
+ *       they may transfer either brick from any holder to any user.
  *     operationId: transferBrick
  *     security:
  *       - cookieAuth: []
@@ -1203,7 +1208,8 @@ app.put("/transfers/:id/story", requireAuth, (req, res) => {
  *         description: >
  *           Only knights who are the current holder can transfer. The blue brick
  *           (Shame) cannot be transferred by anyone — it must be seized via
- *           /bricks/blue/seize.
+ *           /bricks/blue/seize. Service users are exempt: they may transfer
+ *           either brick from any holder to any user.
  *         content:
  *           application/json:
  *             schema:
@@ -1219,12 +1225,6 @@ app.post("/bricks/:color/transfer", requireWriteApi, (req, res) => {
     return;
   }
   const brickColor = color as "red" | "blue";
-
-  if (color === "blue") {
-    countTransfer("blue", "error");
-    res.status(403).json({ error: "The Shame cannot be given — it must be seized" });
-    return;
-  }
 
   if (typeof to !== "number" || !Number.isInteger(to)) {
     countTransfer(brickColor, "error");
@@ -1255,6 +1255,17 @@ app.post("/bricks/:color/transfer", requireWriteApi, (req, res) => {
     return;
   }
 
+  // Service users act with close-to-admin permissions: they may move any
+  // brick (red or blue) from any holder to any user, bypassing the
+  // holder-only and knight-recipient rules that bind regular knights.
+  const isService = currentUser.role === "service";
+
+  if (color === "blue" && !isService) {
+    countTransfer("blue", "error");
+    res.status(403).json({ error: "The Shame cannot be given — it must be seized" });
+    return;
+  }
+
   type TxResult = { error: string; status: 404 | 400 | 403 } | { data: Record<string, unknown> };
 
   try {
@@ -1272,7 +1283,7 @@ app.post("/bricks/:color/transfer", requireWriteApi, (req, res) => {
         return { error: "Brick not found", status: 404 };
       }
 
-      if (current.holder_id !== currentUserId) {
+      if (!isService && current.holder_id !== currentUserId) {
         return {
           error: "Only the current holder can transfer this brick",
           status: 403,
@@ -1292,7 +1303,7 @@ app.post("/bricks/:color/transfer", requireWriteApi, (req, res) => {
         return { error: "Invalid recipient", status: 400 };
       }
 
-      if (recipient.role !== "knight" && recipient.role !== "service") {
+      if (!isService && recipient.role !== "knight" && recipient.role !== "service") {
         return {
           error: "Recipient is not a participant — only knights can hold the brick",
           status: 400,
