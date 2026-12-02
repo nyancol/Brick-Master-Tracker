@@ -12,7 +12,7 @@ declare global {
       log: Logger;
       /**
        * Verified Pocket ID API (resource-server) token, set by
-       * `requireReadApi` when the request authenticated via Bearer instead
+       * `requireReadApi` / `requireWriteApi` when the request authenticated via Bearer instead
        * of a session cookie. Absent for session-authenticated requests.
        */
       apiToken?: ApiToken;

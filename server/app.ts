@@ -39,7 +39,13 @@ import {
   findDevTestUser,
   upsertUser,
 } from "./auth.js";
-import { requireReadApi, READ_SCOPE, WRITE_SCOPE } from "./apiAuth.js";
+import {
+  requireReadApi,
+  requireWriteApi,
+  getRequestActorId,
+  READ_SCOPE,
+  WRITE_SCOPE,
+} from "./apiAuth.js";
 
 const SqliteStore = createSqliteStore(session);
 
@@ -387,7 +393,7 @@ const swaggerSpec = swaggerJsdoc({
           type: "http",
           scheme: "bearer",
           bearerFormat: "JWT",
-          description: `Pocket ID API token (RFC 8707 resource access token). Requires scope ${READ_SCOPE} for reads, ${WRITE_SCOPE} for future writes.`,
+          description: `Pocket ID API token (RFC 8707 resource access token). Requires scope ${READ_SCOPE} for reads, ${WRITE_SCOPE} for brick transfers and chronicle glosses (${WRITE_SCOPE} implies read).`,
         },
       },
     },
@@ -1185,6 +1191,7 @@ app.put("/transfers/:id/story", requireAuth, (req, res) => {
  *     operationId: transferBrick
  *     security:
  *       - cookieAuth: []
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: color
@@ -1235,7 +1242,7 @@ app.put("/transfers/:id/story", requireAuth, (req, res) => {
  *             schema:
  *               $ref: "#/components/schemas/Error"
  */
-app.post("/bricks/:color/transfer", requireAuth, (req, res) => {
+app.post("/bricks/:color/transfer", requireWriteApi, (req, res) => {
   const color = req.params.color as string;
   const { to, description, imageIds } = req.body;
 
@@ -1265,7 +1272,12 @@ app.post("/bricks/:color/transfer", requireAuth, (req, res) => {
   }
 
   const picIds: number[] = Array.isArray(imageIds) ? imageIds : [];
-  const currentUserId = req.session.user!.id;
+  const currentUserId = getRequestActorId(req);
+  if (currentUserId === null) {
+    countTransfer(brickColor, "error");
+    res.status(403).json({ error: "Unknown actor — token sub does not map to a user" });
+    return;
+  }
 
   const currentUser = db.prepare("SELECT role FROM users WHERE id = ?").get(currentUserId) as
     { role: string } | undefined;
@@ -1385,6 +1397,7 @@ app.post("/bricks/:color/transfer", requireAuth, (req, res) => {
  *     operationId: seizeBlueBrick
  *     security:
  *       - cookieAuth: []
+ *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
@@ -1421,7 +1434,7 @@ app.post("/bricks/:color/transfer", requireAuth, (req, res) => {
  *             schema:
  *               $ref: "#/components/schemas/Error"
  */
-app.post("/bricks/blue/seize", requireAuth, (req, res) => {
+app.post("/bricks/blue/seize", requireWriteApi, (req, res) => {
   const { description, imageIds } = req.body ?? {};
 
   if (!description || typeof description !== "string" || !description.trim()) {
@@ -1431,7 +1444,12 @@ app.post("/bricks/blue/seize", requireAuth, (req, res) => {
   }
 
   const picIds: number[] = Array.isArray(imageIds) ? imageIds : [];
-  const currentUserId = req.session.user!.id;
+  const currentUserId = getRequestActorId(req);
+  if (currentUserId === null) {
+    countSeize("error");
+    res.status(403).json({ error: "Unknown actor — token sub does not map to a user" });
+    return;
+  }
 
   const currentUser = db.prepare("SELECT role FROM users WHERE id = ?").get(currentUserId) as
     { role: string } | undefined;
@@ -1867,7 +1885,7 @@ app.delete("/transfers/:id/images/:imageId", requireAuth, (req, res) => {
 });
 
 // GET /transfers/:id/comments — marginalia glosses (oldest first)
-// Auth: session cookie OR Bearer API token with `read:bricks` scope (M2M read-only).
+// Auth: session cookie OR Bearer API token with `read:bricks` (or `write:bricks`) scope.
 /**
  * @openapi
  * /transfers/{id}/comments:
@@ -1965,6 +1983,7 @@ app.get("/transfers/:id/comments", requireReadApi, (req, res) => {
  *     operationId: addTransferComment
  *     security:
  *       - cookieAuth: []
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
@@ -2009,10 +2028,14 @@ app.get("/transfers/:id/comments", requireReadApi, (req, res) => {
  *             schema:
  *               $ref: "#/components/schemas/Error"
  */
-app.post("/transfers/:id/comments", requireAuth, (req, res) => {
+app.post("/transfers/:id/comments", requireWriteApi, (req, res) => {
   try {
     const transferId = Number(req.params.id);
-    const userId = req.session.user!.id;
+    const userId = getRequestActorId(req);
+    if (userId === null) {
+      res.status(403).json({ error: "Unknown actor — token sub does not map to a user" });
+      return;
+    }
     const { body } = req.body;
 
     if (typeof body !== "string" || !body.trim()) {

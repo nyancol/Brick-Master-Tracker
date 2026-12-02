@@ -1,6 +1,7 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import type { NextFunction, Request, Response } from "express";
 import logger from "./logger.js";
+import db from "./db.js";
 
 // Pocket ID resource-server (RFC 8707) configuration.
 // The resource identifier is the token audience — it must match exactly what
@@ -10,8 +11,9 @@ import logger from "./logger.js";
 export const API_RESOURCE = process.env.OIDC_API_RESOURCE ?? process.env.API_RESOURCE ?? "";
 
 // Permission keys defined on the Pocket ID API.
-// `read:bricks` grants read-only service access (GETs). `write:bricks` is
-// reserved for future write access and is NOT granted to service users yet.
+// `read:bricks` grants read-only service access (GETs).
+// `write:bricks` grants write access to brick transfers and chronicle glosses
+// (comments) AND implies read access.
 export const READ_SCOPE = process.env.API_READ_SCOPE ?? "read:bricks";
 export const WRITE_SCOPE = process.env.API_WRITE_SCOPE ?? "write:bricks";
 
@@ -81,10 +83,55 @@ function hasReadScope(scopes: string[]): boolean {
   return scopes.includes(READ_SCOPE) || scopes.includes(WRITE_SCOPE);
 }
 
+function hasWriteScope(scopes: string[]): boolean {
+  return scopes.includes(WRITE_SCOPE);
+}
+
+/**
+ * Resolve the acting user id for a request authenticated via session or
+ * Bearer API token. Session users resolve directly; Bearer tokens resolve by
+ * matching the token `sub` against `users.sub`. Returns null when the token
+ * sub does not map to a known user — callers treat this as 403 so tokens
+ * cannot act as phantom authors/holders.
+ */
+export function getRequestActorId(req: Request): number | null {
+  if (req.session.user) return req.session.user.id;
+  const sub = req.apiToken?.sub;
+  if (!sub) return null;
+  const row = db.prepare("SELECT id FROM users WHERE sub = ?").get(sub) as
+    { id: number } | undefined;
+  return row?.id ?? null;
+}
+
+async function verifyBearer(req: Request, res: Response): Promise<ApiToken | null> {
+  const token = extractBearer(req);
+  if (!token) {
+    res.status(401).json({ error: "Authentication required" });
+    return null;
+  }
+
+  if (!API_RESOURCE) {
+    if (!warnedNoResource) {
+      warnedNoResource = true;
+      logger.warn("Bearer token rejected — OIDC_API_RESOURCE is not configured");
+    }
+    res.status(401).json({ error: "API token authentication not configured" });
+    return null;
+  }
+
+  try {
+    return await verifyApiToken(token);
+  } catch (err) {
+    req.log.warn({ err }, "API token verification failed");
+    res.status(401).json({ error: "Invalid API token" });
+    return null;
+  }
+}
+
 /**
  * Allow session users OR machine-to-machine Bearer tokens with read access.
  * Used for auth-required GETs (comments, images). Public GETs stay public.
- * Writes keep using `requireAuth` (session only) — `write:bricks` is reserved.
+ * `write:bricks` implies read.
  */
 export async function requireReadApi(
   req: Request,
@@ -96,31 +143,41 @@ export async function requireReadApi(
     return;
   }
 
-  const token = extractBearer(req);
-  if (!token) {
-    res.status(401).json({ error: "Authentication required" });
+  const apiToken = await verifyBearer(req, res);
+  if (!apiToken) return;
+
+  if (!hasReadScope(apiToken.scopes)) {
+    res.status(403).json({ error: `Missing required scope: ${READ_SCOPE}` });
     return;
   }
+  req.apiToken = apiToken;
+  next();
+}
 
-  if (!API_RESOURCE) {
-    if (!warnedNoResource) {
-      warnedNoResource = true;
-      logger.warn("Bearer token rejected — OIDC_API_RESOURCE is not configured");
-    }
-    res.status(401).json({ error: "API token authentication not configured" });
-    return;
-  }
-
-  try {
-    const apiToken = await verifyApiToken(token);
-    if (!hasReadScope(apiToken.scopes)) {
-      res.status(403).json({ error: `Missing required scope: ${READ_SCOPE}` });
-      return;
-    }
-    req.apiToken = apiToken;
+/**
+ * Allow session users OR machine-to-machine Bearer tokens with write access.
+ * Used for brick transfers (transfer + seize) and chronicle glosses
+ * (POST comments). All other writes stay session-only.
+ * Business rules (holder, knight role, sender-only, …) still apply — the
+ * Bearer token's `sub` must map to a known user via `getRequestActorId`.
+ */
+export async function requireWriteApi(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  if (req.session.user) {
     next();
-  } catch (err) {
-    req.log.warn({ err }, "API token verification failed");
-    res.status(401).json({ error: "Invalid API token" });
+    return;
   }
+
+  const apiToken = await verifyBearer(req, res);
+  if (!apiToken) return;
+
+  if (!hasWriteScope(apiToken.scopes)) {
+    res.status(403).json({ error: `Missing required scope: ${WRITE_SCOPE}` });
+    return;
+  }
+  req.apiToken = apiToken;
+  next();
 }
