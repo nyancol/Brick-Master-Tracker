@@ -80,8 +80,8 @@ export async function generateAuthUrl(): Promise<string> {
   };
 
   const appUrl = process.env.APP_URL;
-  const redirectUri =
-    appUrl ? `${appUrl.replace(/\/+$/, "")}/api/auth/callback`
+  const redirectUri = appUrl
+    ? `${appUrl.replace(/\/+$/, "")}/api/auth/callback`
     : process.env.OIDC_REDIRECT_URL;
   if (redirectUri) {
     params.redirect_uri = redirectUri;
@@ -99,23 +99,16 @@ export function consumeState(state: string): StoredParams | undefined {
   return result;
 }
 
-export async function handleCallback(
-  currentUrl: URL,
-  stored: StoredParams,
-): Promise<SessionUser> {
+export async function handleCallback(currentUrl: URL, stored: StoredParams): Promise<SessionUser> {
   if (!oidcConfig) {
     throw new Error("OIDC client not initialized");
   }
 
-  const tokenSet = (await client.authorizationCodeGrant(
-    oidcConfig,
-    currentUrl,
-    {
-      expectedState: stored.state,
-      expectedNonce: stored.nonce,
-      pkceCodeVerifier: stored.codeVerifier,
-    },
-  )) as TokenEndpointResponseHelpers;
+  const tokenSet = (await client.authorizationCodeGrant(oidcConfig, currentUrl, {
+    expectedState: stored.state,
+    expectedNonce: stored.nonce,
+    pkceCodeVerifier: stored.codeVerifier,
+  })) as TokenEndpointResponseHelpers;
 
   const claims = tokenSet.claims();
   if (!claims) {
@@ -167,7 +160,13 @@ export function upsertUser(
   const existing = db
     .prepare("SELECT id, email, display_name, username, avatar_url FROM users WHERE sub = ?")
     .get(sub) as
-    | { id: number; email: string; display_name: string; username: string; avatar_url: string | null }
+    | {
+        id: number;
+        email: string;
+        display_name: string;
+        username: string;
+        avatar_url: string | null;
+      }
     | undefined;
 
   if (existing) {
@@ -217,9 +216,11 @@ export function maybeBootstrapBricks(user: User): void {
   );
 
   if (redOwner && redOwner === user.sub && !heldColors.has("red")) {
-    db.prepare(
-      "INSERT INTO brick_state (color, holder_id, updated_at) VALUES (?, ?, ?)",
-    ).run("red", user.id, Date.now());
+    db.prepare("INSERT INTO brick_state (color, holder_id, updated_at) VALUES (?, ?, ?)").run(
+      "red",
+      user.id,
+      Date.now(),
+    );
     ensureGenesisRow("red", user.id);
     logger.info(
       { color: "red", holder: user.displayName, sub: user.sub },
@@ -228,9 +229,11 @@ export function maybeBootstrapBricks(user: User): void {
   }
 
   if (blueOwner && blueOwner === user.sub && !heldColors.has("blue")) {
-    db.prepare(
-      "INSERT INTO brick_state (color, holder_id, updated_at) VALUES (?, ?, ?)",
-    ).run("blue", user.id, Date.now());
+    db.prepare("INSERT INTO brick_state (color, holder_id, updated_at) VALUES (?, ?, ?)").run(
+      "blue",
+      user.id,
+      Date.now(),
+    );
     ensureGenesisRow("blue", user.id);
     logger.info(
       { color: "blue", holder: user.displayName, sub: user.sub },
@@ -263,10 +266,38 @@ export interface DevTestUser {
 }
 
 export const DEV_TEST_USERS: DevTestUser[] = [
-  { sub: "dev:yann", email: "yann@example.com", displayName: "Yann", username: "yann", avatarUrl: null, role: "knight" },
-  { sub: "dev:anselme", email: "anselme@example.com", displayName: "Anselme", username: "anselme", avatarUrl: null, role: "knight" },
-  { sub: "dev:thomas", email: "thomas@example.com", displayName: "Thomas", username: "thomas", avatarUrl: null, role: "knight" },
-  { sub: "dev:salma", email: "salma@example.com", displayName: "Salma", username: "salma", avatarUrl: null, role: "visitor" },
+  {
+    sub: "dev:yann",
+    email: "yann@example.com",
+    displayName: "Yann",
+    username: "yann",
+    avatarUrl: null,
+    role: "knight",
+  },
+  {
+    sub: "dev:anselme",
+    email: "anselme@example.com",
+    displayName: "Anselme",
+    username: "anselme",
+    avatarUrl: null,
+    role: "knight",
+  },
+  {
+    sub: "dev:thomas",
+    email: "thomas@example.com",
+    displayName: "Thomas",
+    username: "thomas",
+    avatarUrl: null,
+    role: "knight",
+  },
+  {
+    sub: "dev:salma",
+    email: "salma@example.com",
+    displayName: "Salma",
+    username: "salma",
+    avatarUrl: null,
+    role: "visitor",
+  },
 ];
 
 export function isDevLoginEnabled(): boolean {
@@ -282,9 +313,7 @@ export function seedDevUsers(): void {
 }
 
 export function bootstrapDevBricks(): void {
-  const count = db
-    .prepare("SELECT COUNT(*) as count FROM brick_state")
-    .get() as { count: number };
+  const count = db.prepare("SELECT COUNT(*) as count FROM brick_state").get() as { count: number };
 
   if (count.count > 0) return;
 
@@ -296,23 +325,29 @@ export function bootstrapDevBricks(): void {
   for (const owner of owners) {
     const devUser = DEV_TEST_USERS.find((u) => u.username === owner.username);
     if (!devUser) continue;
-    const user = db
-      .prepare("SELECT id FROM users WHERE sub = ?")
-      .get(devUser.sub) as { id: number } | undefined;
+    const user = db.prepare("SELECT id FROM users WHERE sub = ?").get(devUser.sub) as
+      { id: number } | undefined;
     if (!user) continue;
-    db.prepare(
-      "INSERT INTO brick_state (color, holder_id, updated_at) VALUES (?, ?, ?)",
-    ).run(owner.color, user.id, Date.now());
-    ensureGenesisRow(owner.color, user.id);
-    logger.info(
-      { color: owner.color, holder: devUser.displayName },
-      "Bootstrapped dev brick",
+    db.prepare("INSERT INTO brick_state (color, holder_id, updated_at) VALUES (?, ?, ?)").run(
+      owner.color,
+      user.id,
+      Date.now(),
     );
+    ensureGenesisRow(owner.color, user.id);
+    logger.info({ color: owner.color, holder: devUser.displayName }, "Bootstrapped dev brick");
   }
 }
 
-export function getDevTestUsers(): Array<{ username: string; displayName: string; role: UserRole }> {
-  return DEV_TEST_USERS.map((u) => ({ username: u.username, displayName: u.displayName, role: u.role }));
+export function getDevTestUsers(): Array<{
+  username: string;
+  displayName: string;
+  role: UserRole;
+}> {
+  return DEV_TEST_USERS.map((u) => ({
+    username: u.username,
+    displayName: u.displayName,
+    role: u.role,
+  }));
 }
 
 export function findDevTestUser(username: string): DevTestUser | undefined {
@@ -341,7 +376,14 @@ export function getAuthMe(userId: number): AuthMeResponse {
   const currentUser = db
     .prepare("SELECT id, email, display_name, username, avatar_url, role FROM users WHERE id = ?")
     .get(userId) as
-    | { id: number; email: string; display_name: string; username: string; avatar_url: string | null; role: UserRole }
+    | {
+        id: number;
+        email: string;
+        display_name: string;
+        username: string;
+        avatar_url: string | null;
+        role: UserRole;
+      }
     | undefined;
 
   if (!currentUser) {

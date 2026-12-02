@@ -1,0 +1,6 @@
+# semgrep ignore file — paths excluded from the SAST scan.
+# Vendored / generated code is never scanned.
+.opencode/
+obs/
+dist/
+brick-tracker-data/

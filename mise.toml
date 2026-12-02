@@ -2,23 +2,61 @@
 node = "22.23.2"
 pnpm = "10.18.0"
 python = "3.13.15"
+betterleaks = "1.10.1"
 opencode = "latest"
 "npm:@fission-ai/openspec" = "latest"
 "npm:firecrawl-cli" = "latest"
+
+# ── Git hooks ───────────────────────────────────────────────────────────────
+# Versioned hooks live in .githooks/ (betterleaks pre-commit + Conventional
+# Commits commit-msg). Run once per clone:
+#   mise run setup
+[tasks.setup]
+description = "Install tools and enable versioned git hooks (.githooks/)"
+run = "mise install && git config core.hooksPath .githooks && echo 'hooks: core.hooksPath -> .githooks'"
+
+# ── Quality gates (mirror CI verify job) ────────────────────────────────────
+[tasks.check]
+description = "Typecheck + format:check + production build"
+run = "pnpm typecheck && pnpm format:check && pnpm build"
+
+[tasks.lint]
+description = "Typecheck (types enforced via tsc)"
+run = "pnpm typecheck"
+
+[tasks.format]
+description = "Prettier write"
+run = "pnpm format"
 
 # ── Preprod environment ─────────────────────────────────────────────────────
 # Isolated app instance for testing (port 5173, own container + data volume),
 # sending telemetry to the standalone LGTM stack (obs/compose.yaml — start it
 # first: cd obs && docker compose up -d). Production is never touched.
+# Canonical ports: prod :5000, preprod host :5173.
 [tasks.preprod-up]
 description = "Start the preprod app instance (http://localhost:5173)"
-run = "sudo docker compose -p brick-preprod -f compose.yaml -f compose.preprod.yaml up -d --build"
+run = "${DOCKER_SUDO-sudo} docker compose --env-file .env.preprod -p brick-preprod -f compose.yaml -f compose.preprod.yaml up -d --build"
+
+[tasks.preprod-deploy]
+description = "Deploy a branch to the single preprod preview slot (refuses to evict without --evict)"
+usage = """
+  flag "--branch <branch>" help="Branch to deploy (must match current checkout)"
+  flag "--evict" help="Confirm evicting another branch's preview"
+"""
+run = """
+ARGS="--branch ${usage_branch:?--branch is required}"
+[ "${usage_evict:-}" = "true" ] && ARGS="$ARGS --evict"
+.agents/skills/ops-preview/scripts/preprod-deploy.sh $ARGS
+"""
+
+[tasks.preprod-verify]
+description = "Verify preprod green (read-only: health, SPA, login, logs)"
+run = ".agents/skills/ops-preview/scripts/preprod-verify.sh"
 
 [tasks.preprod-down]
 description = "Stop the preprod app instance (keeps its data volume)"
-run = "sudo docker compose -p brick-preprod -f compose.yaml -f compose.preprod.yaml down"
+run = "${DOCKER_SUDO-sudo} docker compose --env-file .env.preprod -p brick-preprod -f compose.yaml -f compose.preprod.yaml down"
 
 [tasks.preprod-logs]
 description = "Follow preprod app logs"
-run = "sudo docker compose -p brick-preprod -f compose.yaml -f compose.preprod.yaml logs -f brick-tracker"
-
+run = "${DOCKER_SUDO-sudo} docker compose --env-file .env.preprod -p brick-preprod -f compose.yaml -f compose.preprod.yaml logs -f brick-tracker"

@@ -2,7 +2,15 @@ import express from "express";
 import session from "express-session";
 import multer from "multer";
 import { v4 as uuidv4 } from "uuid";
-import { mkdirSync, unlinkSync, existsSync, readdirSync, renameSync, rmdirSync, statSync } from "node:fs";
+import {
+  mkdirSync,
+  unlinkSync,
+  existsSync,
+  readdirSync,
+  renameSync,
+  rmdirSync,
+  statSync,
+} from "node:fs";
 import { performance } from "node:perf_hooks";
 import { join, resolve } from "node:path";
 import { context, trace } from "@opentelemetry/api";
@@ -117,12 +125,7 @@ function removeUploadFile(filename: string): void {
   }
 }
 
-const VALID_MIME = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-]);
+const VALID_MIME = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 const MIME_TO_EXT: Record<string, string> = {
   "image/jpeg": ".jpg",
@@ -344,9 +347,7 @@ app.use((req, res, next) => {
   const startedAt = performance.now();
   res.on("finish", () => {
     const route =
-      typeof req.route?.path === "string" && req.route.path
-        ? req.route.path
-        : "unknown";
+      typeof req.route?.path === "string" && req.route.path ? req.route.path : "unknown";
     recordHttpRequest(route, req.method, res.statusCode, (performance.now() - startedAt) / 1000);
   });
   next();
@@ -404,11 +405,7 @@ app.get("/api-docs.json", (_req, res) => {
 
 const VALID_COLORS = new Set(["red", "blue"]);
 
-function requireAuth(
-  req: express.Request,
-  res: express.Response,
-  next: express.NextFunction,
-) {
+function requireAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
   if (!req.session.user) {
     res.status(401).json({ error: "Authentication required" });
     return;
@@ -544,9 +541,7 @@ app.get("/environment", (_req, res) => {
  */
 app.post("/visits", (req, res) => {
   try {
-    const counted = (req.headers.cookie ?? "")
-      .split(";")
-      .some((c) => c.trim() === "counted=1");
+    const counted = (req.headers.cookie ?? "").split(";").some((c) => c.trim() === "counted=1");
 
     if (!counted) {
       db.prepare(
@@ -558,9 +553,8 @@ app.post("/visits", (req, res) => {
       countVisit(false);
     }
 
-    const row = db
-      .prepare("SELECT value FROM site_stats WHERE key = 'visits'")
-      .get() as { value: number } | undefined;
+    const row = db.prepare("SELECT value FROM site_stats WHERE key = 'visits'").get() as
+      { value: number } | undefined;
 
     res.json({ count: row?.value ?? 0 });
   } catch (err) {
@@ -691,9 +685,7 @@ app.get("/auth/callback", async (req, res) => {
   } catch (err) {
     req.log.error({ err }, "Auth callback failed");
     countLogin("oidc", "error");
-    res
-      .status(401)
-      .json({ error: err instanceof Error ? err.message : "Authentication failed" });
+    res.status(401).json({ error: err instanceof Error ? err.message : "Authentication failed" });
   }
 });
 
@@ -1022,12 +1014,14 @@ app.get("/transfers/:id/story", (req, res) => {
          LEFT JOIN users eu ON ts.edited_by = eu.id
          WHERE ts.transfer_id = ?`,
       )
-      .get(Number(req.params.id)) as {
-      description: string;
-      edited_by: number | null;
-      edited_at: number;
-      edited_by_name: string | null;
-    } | undefined;
+      .get(Number(req.params.id)) as
+      | {
+          description: string;
+          edited_by: number | null;
+          edited_at: number;
+          edited_by_name: string | null;
+        }
+      | undefined;
 
     const images = db
       .prepare(
@@ -1042,7 +1036,13 @@ app.get("/transfers/:id/story", (req, res) => {
     }>;
 
     if (!story) {
-      res.json({ description: null, editedBy: null, editedByName: null, editedAt: null, images: [] });
+      res.json({
+        description: null,
+        editedBy: null,
+        editedByName: null,
+        editedAt: null,
+        images: [],
+      });
       return;
     }
 
@@ -1159,9 +1159,9 @@ app.put("/transfers/:id/story", requireAuth, (req, res) => {
       ).run(transferId, description, userId, now, now);
     }
 
-    const user = db
-      .prepare("SELECT username FROM users WHERE id = ?")
-      .get(userId) as { username: string };
+    const user = db.prepare("SELECT username FROM users WHERE id = ?").get(userId) as {
+      username: string;
+    };
 
     res.json({
       description,
@@ -1248,9 +1248,7 @@ app.post("/bricks/:color/transfer", requireAuth, (req, res) => {
 
   if (color === "blue") {
     countTransfer("blue", "error");
-    res
-      .status(403)
-      .json({ error: "The Shame cannot be given — it must be seized" });
+    res.status(403).json({ error: "The Shame cannot be given — it must be seized" });
     return;
   }
 
@@ -1269,9 +1267,8 @@ app.post("/bricks/:color/transfer", requireAuth, (req, res) => {
   const picIds: number[] = Array.isArray(imageIds) ? imageIds : [];
   const currentUserId = req.session.user!.id;
 
-  const currentUser = db
-    .prepare("SELECT role FROM users WHERE id = ?")
-    .get(currentUserId) as { role: string } | undefined;
+  const currentUser = db.prepare("SELECT role FROM users WHERE id = ?").get(currentUserId) as
+    { role: string } | undefined;
 
   if (!currentUser || currentUser.role !== "knight") {
     countTransfer(brickColor, "error");
@@ -1279,9 +1276,7 @@ app.post("/bricks/:color/transfer", requireAuth, (req, res) => {
     return;
   }
 
-  type TxResult =
-    | { error: string; status: 404 | 400 | 403 }
-    | { data: Record<string, unknown> };
+  type TxResult = { error: string; status: 404 | 400 | 403 } | { data: Record<string, unknown> };
 
   try {
     const result = db.transaction((): TxResult => {
@@ -1292,9 +1287,7 @@ app.post("/bricks/:color/transfer", requireAuth, (req, res) => {
            LEFT JOIN users u ON b.holder_id = u.id
            WHERE b.color = ?`,
         )
-        .get(color) as
-        | { holder_id: number | null; username: string | null }
-        | undefined;
+        .get(color) as { holder_id: number | null; username: string | null } | undefined;
 
       if (!current) {
         return { error: "Brick not found", status: 404 };
@@ -1314,8 +1307,7 @@ app.post("/bricks/:color/transfer", requireAuth, (req, res) => {
       const recipient = db
         .prepare("SELECT id, username, avatar_url, role FROM users WHERE id = ?")
         .get(to) as
-        | { id: number; username: string; avatar_url: string | null; role: string }
-        | undefined;
+        { id: number; username: string; avatar_url: string | null; role: string } | undefined;
 
       if (!recipient) {
         return { error: "Invalid recipient", status: 400 };
@@ -1329,12 +1321,16 @@ app.post("/bricks/:color/transfer", requireAuth, (req, res) => {
       }
 
       const now = Date.now();
-      db.prepare(
-        "UPDATE brick_state SET holder_id = ?, updated_at = ? WHERE color = ?",
-      ).run(to, now, color);
-      const info = db.prepare(
-        "INSERT INTO transfer_history (color, from_id, to_id, transferred_by_id, transferred_at) VALUES (?, ?, ?, ?, ?)",
-      ).run(color, current.holder_id, to, currentUserId, now);
+      db.prepare("UPDATE brick_state SET holder_id = ?, updated_at = ? WHERE color = ?").run(
+        to,
+        now,
+        color,
+      );
+      const info = db
+        .prepare(
+          "INSERT INTO transfer_history (color, from_id, to_id, transferred_by_id, transferred_at) VALUES (?, ?, ?, ?, ?)",
+        )
+        .run(color, current.holder_id, to, currentUserId, now);
 
       const transferId = info.lastInsertRowid as number;
 
@@ -1437,9 +1433,8 @@ app.post("/bricks/blue/seize", requireAuth, (req, res) => {
   const picIds: number[] = Array.isArray(imageIds) ? imageIds : [];
   const currentUserId = req.session.user!.id;
 
-  const currentUser = db
-    .prepare("SELECT role FROM users WHERE id = ?")
-    .get(currentUserId) as { role: string } | undefined;
+  const currentUser = db.prepare("SELECT role FROM users WHERE id = ?").get(currentUserId) as
+    { role: string } | undefined;
 
   if (!currentUser || currentUser.role !== "knight") {
     countSeize("error");
@@ -1447,9 +1442,7 @@ app.post("/bricks/blue/seize", requireAuth, (req, res) => {
     return;
   }
 
-  type TxResult =
-    | { error: string; status: 404 | 403 }
-    | { data: Record<string, unknown> };
+  type TxResult = { error: string; status: 404 | 403 } | { data: Record<string, unknown> };
 
   try {
     const result = db.transaction((): TxResult => {
@@ -1460,9 +1453,7 @@ app.post("/bricks/blue/seize", requireAuth, (req, res) => {
            LEFT JOIN users u ON b.holder_id = u.id
            WHERE b.color = 'blue'`,
         )
-        .get() as
-        | { holder_id: number | null; username: string | null }
-        | undefined;
+        .get() as { holder_id: number | null; username: string | null } | undefined;
 
       if (!current) {
         return { error: "Brick not found", status: 404 };
@@ -1478,20 +1469,22 @@ app.post("/bricks/blue/seize", requireAuth, (req, res) => {
       const seizer = db
         .prepare("SELECT id, username, avatar_url FROM users WHERE id = ?")
         .get(currentUserId) as
-        | { id: number; username: string; avatar_url: string | null }
-        | undefined;
+        { id: number; username: string; avatar_url: string | null } | undefined;
 
       if (!seizer) {
         return { error: "Only knights can seize the Shame", status: 403 };
       }
 
       const now = Date.now();
-      db.prepare(
-        "UPDATE brick_state SET holder_id = ?, updated_at = ? WHERE color = 'blue'",
-      ).run(currentUserId, now);
-      const info = db.prepare(
-        "INSERT INTO transfer_history (color, from_id, to_id, transferred_by_id, transferred_at) VALUES ('blue', ?, ?, ?, ?)",
-      ).run(current.holder_id, currentUserId, currentUserId, now);
+      db.prepare("UPDATE brick_state SET holder_id = ?, updated_at = ? WHERE color = 'blue'").run(
+        currentUserId,
+        now,
+      );
+      const info = db
+        .prepare(
+          "INSERT INTO transfer_history (color, from_id, to_id, transferred_by_id, transferred_at) VALUES ('blue', ?, ?, ?, ?)",
+        )
+        .run(current.holder_id, currentUserId, currentUserId, now);
 
       const transferId = info.lastInsertRowid as number;
 
@@ -1591,9 +1584,11 @@ app.post("/uploads/staging", requireAuth, (req, res) => {
 
     const userId = req.session.user!.id;
     const now = Date.now();
-    const info = db.prepare(
-      "INSERT INTO transfer_images (transfer_id, filename, original_name, mime_type, uploaded_by, uploaded_at) VALUES (NULL, ?, ?, ?, ?, ?)",
-    ).run(file.filename, file.originalname, file.mimetype, userId, now);
+    const info = db
+      .prepare(
+        "INSERT INTO transfer_images (transfer_id, filename, original_name, mime_type, uploaded_by, uploaded_at) VALUES (NULL, ?, ?, ?, ?, ?)",
+      )
+      .run(file.filename, file.originalname, file.mimetype, userId, now);
 
     res.json({
       id: info.lastInsertRowid as number,
@@ -1651,7 +1646,8 @@ app.delete("/uploads/staging/:id", requireAuth, (req, res) => {
 
     const img = db
       .prepare("SELECT id, filename, uploaded_by, transfer_id FROM transfer_images WHERE id = ?")
-      .get(imgId) as { id: number; filename: string; uploaded_by: number; transfer_id: number | null } | undefined;
+      .get(imgId) as
+      { id: number; filename: string; uploaded_by: number; transfer_id: number | null } | undefined;
 
     if (!img) {
       res.status(404).json({ error: "Image not found" });
@@ -1664,7 +1660,10 @@ app.delete("/uploads/staging/:id", requireAuth, (req, res) => {
     }
 
     if (img.transfer_id !== null) {
-      res.status(400).json({ error: "Image is already associated with a transfer. Use DELETE /api/transfers/:id/images/:imageId instead." });
+      res.status(400).json({
+        error:
+          "Image is already associated with a transfer. Use DELETE /api/transfers/:id/images/:imageId instead.",
+      });
       return;
     }
 
@@ -1766,9 +1765,11 @@ app.post("/transfers/:id/images", requireAuth, (req, res) => {
     }
 
     const now = Date.now();
-    const info = db.prepare(
-      "INSERT INTO transfer_images (transfer_id, filename, original_name, mime_type, uploaded_by, uploaded_at) VALUES (?, ?, ?, ?, ?, ?)",
-    ).run(transferId, file.filename, file.originalname, file.mimetype, userId, now);
+    const info = db
+      .prepare(
+        "INSERT INTO transfer_images (transfer_id, filename, original_name, mime_type, uploaded_by, uploaded_at) VALUES (?, ?, ?, ?, ?, ?)",
+      )
+      .run(transferId, file.filename, file.originalname, file.mimetype, userId, now);
 
     res.json({
       id: info.lastInsertRowid as number,
@@ -1906,9 +1907,7 @@ app.get("/transfers/:id/comments", requireReadApi, (req, res) => {
     // Session users get personalized huzzahedByMe; M2M tokens have no user.
     const userId = req.session.user?.id ?? 0;
 
-    const transfer = db
-      .prepare("SELECT id FROM transfer_history WHERE id = ?")
-      .get(transferId);
+    const transfer = db.prepare("SELECT id FROM transfer_history WHERE id = ?").get(transferId);
     if (!transfer) {
       res.status(404).json({ error: "Transfer not found" });
       return;
@@ -2026,9 +2025,7 @@ app.post("/transfers/:id/comments", requireAuth, (req, res) => {
       return;
     }
 
-    const transfer = db
-      .prepare("SELECT id FROM transfer_history WHERE id = ?")
-      .get(transferId);
+    const transfer = db.prepare("SELECT id FROM transfer_history WHERE id = ?").get(transferId);
     if (!transfer) {
       res.status(404).json({ error: "Transfer not found" });
       return;
@@ -2041,9 +2038,10 @@ app.post("/transfers/:id/comments", requireAuth, (req, res) => {
       )
       .run(transferId, userId, trimmed, now);
 
-    const user = db
-      .prepare("SELECT username, role FROM users WHERE id = ?")
-      .get(userId) as { username: string; role: string };
+    const user = db.prepare("SELECT username, role FROM users WHERE id = ?").get(userId) as {
+      username: string;
+      role: string;
+    };
 
     res.json({
       id: info.lastInsertRowid as number,
@@ -2204,8 +2202,11 @@ app.post("/transfers/:id/comments/:commentId/blot", requireAuth, (req, res) => {
     const userId = req.session.user!.id;
 
     const comment = db
-      .prepare("SELECT id, author_id, blotted_at FROM transfer_comments WHERE id = ? AND transfer_id = ?")
-      .get(commentId, transferId) as { id: number; author_id: number; blotted_at: number | null } | undefined;
+      .prepare(
+        "SELECT id, author_id, blotted_at FROM transfer_comments WHERE id = ? AND transfer_id = ?",
+      )
+      .get(commentId, transferId) as
+      { id: number; author_id: number; blotted_at: number | null } | undefined;
     if (!comment) {
       res.status(404).json({ error: "Gloss not found" });
       return;

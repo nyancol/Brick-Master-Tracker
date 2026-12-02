@@ -12,8 +12,7 @@ const en = {
     cursedUpon: "Currently cursed upon",
     offloadTo: "Offload upon",
     seize: "Seize the Shame",
-    holderWaiting:
-      "The Shame clingeth to thee still — only a noble knight may seize it from thee.",
+    holderWaiting: "The Shame clingeth to thee still — only a noble knight may seize it from thee.",
     waitingForTransfer: "Waiting for {name} to transfer…",
   },
   chronicles: {
@@ -47,15 +46,13 @@ const en = {
     visitor: "Visitor",
   },
   visitor: {
-    banner:
-      "Visitors behold from þe ramparts — only þe Knights of Friendship carry þe brick.",
+    banner: "Visitors behold from þe ramparts — only þe Knights of Friendship carry þe brick.",
   },
   transfer: {
     onlyKnights: "Only Knights of Friendship can transfer the brick.",
     recipientNotKnight:
       "That soul is not a participant — only Knights of Friendship can hold the brick.",
-    shameCannotBeGiven:
-      "The Shame cannot be given — it must be seized by another knight.",
+    shameCannotBeGiven: "The Shame cannot be given — it must be seized by another knight.",
     seizeOnlyAnotherKnight:
       "The Shame is thine already — only another knight may seize it from thee.",
     seizeOnlyKnights: "Only Knights of Friendship may seize the Shame.",

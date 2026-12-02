@@ -19,9 +19,7 @@ export function Toaster() {
           }`}
         >
           <div className="grid gap-1">
-            {toast.title && (
-              <div className="text-sm font-semibold font-serif">{toast.title}</div>
-            )}
+            {toast.title && <div className="text-sm font-semibold font-serif">{toast.title}</div>}
             {toast.description && (
               <div className="text-sm opacity-90 font-serif">{toast.description}</div>
             )}

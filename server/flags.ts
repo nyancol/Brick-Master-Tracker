@@ -14,10 +14,7 @@ export function initFlags(): void {
         ),
       )
       .catch((err: unknown) =>
-        logger.warn(
-          { err },
-          "Feature flag provider failed to become ready; serving defaults",
-        ),
+        logger.warn({ err }, "Feature flag provider failed to become ready; serving defaults"),
       );
     return;
   }
@@ -30,16 +27,10 @@ export function initFlags(): void {
     }),
   )
     .then(() =>
-      logger.info(
-        { provider: "flagd", resolver: "in-process", path },
-        "Feature flags ready",
-      ),
+      logger.info({ provider: "flagd", resolver: "in-process", path }, "Feature flags ready"),
     )
     .catch((err: unknown) =>
-      logger.warn(
-        { err },
-        "Feature flag provider failed to become ready; serving defaults",
-      ),
+      logger.warn({ err }, "Feature flag provider failed to become ready; serving defaults"),
     );
 }
 

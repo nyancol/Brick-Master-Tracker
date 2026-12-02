@@ -38,7 +38,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">(() =>
-    resolveTheme(getInitialTheme())
+    resolveTheme(getInitialTheme()),
   );
 
   const setTheme = useCallback((t: Theme) => {

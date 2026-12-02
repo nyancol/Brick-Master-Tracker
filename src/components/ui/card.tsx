@@ -5,10 +5,7 @@ const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn(
-        "rounded-none bevel bg-card text-card-foreground",
-        className,
-      )}
+      className={cn("rounded-none bevel bg-card text-card-foreground", className)}
       {...props}
     />
   ),

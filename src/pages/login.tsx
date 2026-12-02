@@ -40,21 +40,14 @@ export default function Login() {
             height={150}
             className="w-[90px] md:w-[150px] h-auto"
           />
-          <h1 className="heading-kitsch text-5xl md:text-7xl text-gold">
-            {t("title")}
-          </h1>
+          <h1 className="heading-kitsch text-5xl md:text-7xl text-gold">{t("title")}</h1>
         </div>
         <p className="font-mono tracking-widest uppercase text-sm text-[#f5e9cf] dark:text-foreground drop-shadow-[1px_1px_0_rgba(0,0,0,0.7)]">
           {t("subtitle")}
         </p>
       </div>
 
-      <img
-        src="/gifs/gate.gif"
-        alt="The castle gate stands open"
-        width={220}
-        height={162}
-      />
+      <img src="/gifs/gate.gif" alt="The castle gate stands open" width={220} height={162} />
 
       <a
         href="/api/auth/login"

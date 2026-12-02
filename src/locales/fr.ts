@@ -1,9 +1,7 @@
 import type en from "./en";
 
 /** Widens literal string types so `fr` must match `en`'s key structure exactly. */
-type Widen<T> = T extends string
-  ? string
-  : { [K in keyof T]: Widen<T[K]> };
+type Widen<T> = T extends string ? string : { [K in keyof T]: Widen<T[K]> };
 
 const fr: Widen<typeof en> = {
   title: "La Brique",
@@ -54,8 +52,7 @@ const fr: Widen<typeof en> = {
     visitor: "Visiteur",
   },
   visitor: {
-    banner:
-      "Les Visiteurs regardent, les Chevaliers de l'Amitié portent la brique.",
+    banner: "Les Visiteurs regardent, les Chevaliers de l'Amitié portent la brique.",
   },
   transfer: {
     onlyKnights: "Seuls les Chevaliers de l'Amitié peuvent transférer la brique.",

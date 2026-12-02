@@ -51,20 +51,16 @@ function toProviderConfig(values: FlagValues): Record<string, FlagConfigEntry> {
   return config;
 }
 
-void Promise.all([loadFlagValues(), loadEnvironment()]).then(
-  ([values, environment]) => {
-    OpenFeature.setProvider(
-      new InMemoryProvider(
-        toProviderConfig(values) as unknown as ConstructorParameters<
-          typeof InMemoryProvider
-        >[0],
-      ),
-    );
+void Promise.all([loadFlagValues(), loadEnvironment()]).then(([values, environment]) => {
+  OpenFeature.setProvider(
+    new InMemoryProvider(
+      toProviderConfig(values) as unknown as ConstructorParameters<typeof InMemoryProvider>[0],
+    ),
+  );
 
-    createRoot(document.getElementById("root")!).render(
-      <OpenFeatureProvider>
-        <App environment={environment} />
-      </OpenFeatureProvider>,
-    );
-  },
-);
+  createRoot(document.getElementById("root")!).render(
+    <OpenFeatureProvider>
+      <App environment={environment} />
+    </OpenFeatureProvider>,
+  );
+});

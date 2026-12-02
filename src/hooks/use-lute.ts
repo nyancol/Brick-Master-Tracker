@@ -29,16 +29,19 @@ export function useLute() {
     const audio = audioRef.current;
     if (!audio) return;
     if (audio.paused) {
-      audio.play().then(() => {
-        setPlaying(true);
-        try {
-          localStorage.setItem("lute", "on");
-        } catch {
-          /* private mode */
-        }
-      }).catch(() => {
-        setPlaying(false);
-      });
+      audio
+        .play()
+        .then(() => {
+          setPlaying(true);
+          try {
+            localStorage.setItem("lute", "on");
+          } catch {
+            /* private mode */
+          }
+        })
+        .catch(() => {
+          setPlaying(false);
+        });
     } else {
       audio.pause();
       setPlaying(false);

@@ -1,0 +1,87 @@
+# Release: tag-driven GitHub Release with SBOM.
+# Cut a release with:
+#   pnpm version <patch|minor|major>   # bumps package.json + CHANGELOG entry, commits + tags vX.Y.Z
+#   git push origin main --tags
+# Pushing a `v*` tag runs this workflow: verifies package.json version ==
+# tag, CHANGELOG has an entry, then builds (server+docker), generates
+# SBOM (anchore/sbom-action), and publishes a GitHub Release with the
+# SBOM + CHANGELOG excerpt. No deploys — production follows main separately.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build / SBOM / GitHub Release
+    runs-on: [self-hosted]
+    steps:
+      - name: Checkout (full history for changelog)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@c3b53f6a1c7c2f12ede2f2e9590899c2a8af0b2d # v4.1.0
+        with:
+          version: 10.18.0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22.23.2" # must match mise.toml [tools] node
+          cache: pnpm
+
+      - name: Derive version from tag
+        run: |
+          TAG="${GITHUB_REF_NAME}"           # e.g. v0.2.0
+          PKG="v$(node -p "require('./package.json').version")"
+          echo "tag=$TAG pkg=$PKG"
+          [ "$TAG" = "$PKG" ] || { echo "::error::tag $TAG != package.json $PKG — run pnpm version first"; exit 1; }
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+
+      - name: CHANGELOG entry required
+        run: |
+          grep -Eq "^## \[${VERSION//./\\.}\]" CHANGELOG.md || {
+            echo "::error::CHANGELOG.md has no '## [$VERSION]' entry"
+            exit 1
+          }
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Production build
+        run: pnpm build
+
+      - name: Docker build
+        run: docker build -t brick-tracker:${GITHUB_REF_NAME} -f Dockerfile .
+
+      - name: SBOM (SPDX)
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        with:
+          image: brick-tracker:${{ github.ref_name }}
+          format: spdx-json
+          output-file: sbom-${{ github.ref_name }}.spdx.json
+
+      - name: Release notes (CHANGELOG excerpt)
+        run: |
+          awk "/^## \\[${VERSION//./\\.}\\]/{flag=1;next}/^## \\[/{flag=0}flag" CHANGELOG.md > /tmp/notes.md
+          [ -s /tmp/notes.md ] || echo "Release ${GITHUB_REF_NAME}" > /tmp/notes.md
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        with:
+          body_path: /tmp/notes.md
+          files: sbom-${{ github.ref_name }}.spdx.json

@@ -25,10 +25,7 @@ function logsEndpoint(): string | undefined {
   return trimmed.endsWith("/v1/logs") ? trimmed : `${trimmed}/v1/logs`;
 }
 
-function buildTransport():
-  | pino.TransportSingleOptions
-  | pino.TransportMultiOptions
-  | undefined {
+function buildTransport(): pino.TransportSingleOptions | pino.TransportMultiOptions | undefined {
   const endpoint = logsEndpoint();
 
   if (endpoint) {

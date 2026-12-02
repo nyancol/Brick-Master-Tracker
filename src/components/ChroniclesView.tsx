@@ -1,8 +1,33 @@
 import { useState, useCallback, useEffect } from "react";
 import { format } from "date-fns";
-import { ArrowRight, ChevronDown, ChevronUp, Eraser, Feather, Hammer, Scroll, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronDown,
+  ChevronUp,
+  Eraser,
+  Feather,
+  Hammer,
+  Scroll,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useTransfers, fetchTransferStory, editStory, uploadTransferImage, deleteTransferImage, fetchTransferComments, addGloss, huzzahComment, blotComment, chiselComment, type Transfer, type TransferStory, type TransferImage, type TransferComment, type AuthUser } from "@/api";
+import {
+  useTransfers,
+  fetchTransferStory,
+  editStory,
+  uploadTransferImage,
+  deleteTransferImage,
+  fetchTransferComments,
+  addGloss,
+  huzzahComment,
+  blotComment,
+  chiselComment,
+  type Transfer,
+  type TransferStory,
+  type TransferImage,
+  type TransferComment,
+  type AuthUser,
+} from "@/api";
 import { toRoman } from "@/lib/roman";
 import { inkFor, tiltFor, relativeGlossAge, daysPast, type InkName } from "@/lib/marginalia";
 import { t } from "@/hooks/use-translation";
@@ -66,9 +91,7 @@ export default function ChroniclesView({ currentUser }: Props) {
           height={90}
           className="-my-4"
         />
-        <h3 className="heading-kitsch text-3xl font-display text-gold">
-          {t("chronicles.title")}
-        </h3>
+        <h3 className="heading-kitsch text-3xl font-display text-gold">{t("chronicles.title")}</h3>
       </div>
 
       <div className="space-y-12">
@@ -83,11 +106,7 @@ export default function ChroniclesView({ currentUser }: Props) {
             </div>
             <div className="space-y-4">
               {grouped.get(year)!.map((transfer) => (
-                <ChronicleEntry
-                  key={transfer.id}
-                  transfer={transfer}
-                  currentUser={currentUser}
-                />
+                <ChronicleEntry key={transfer.id} transfer={transfer} currentUser={currentUser} />
               ))}
             </div>
           </div>
@@ -97,13 +116,7 @@ export default function ChroniclesView({ currentUser }: Props) {
   );
 }
 
-function ChronicleEntry({
-  transfer,
-  currentUser,
-}: {
-  transfer: Transfer;
-  currentUser: AuthUser;
-}) {
+function ChronicleEntry({ transfer, currentUser }: { transfer: Transfer; currentUser: AuthUser }) {
   const { toast } = useToast();
   const [expanded, setExpanded] = useState(false);
   const [story, setStory] = useState<TransferStory | null>(null);
@@ -123,7 +136,13 @@ function ChronicleEntry({
         const result = await fetchTransferStory(transfer.id);
         setStory(result);
       } catch {
-        setStory({ description: null, editedBy: null, editedByName: null, editedAt: null, images: [] });
+        setStory({
+          description: null,
+          editedBy: null,
+          editedByName: null,
+          editedAt: null,
+          images: [],
+        });
       } finally {
         setLoading(false);
       }
@@ -144,10 +163,7 @@ function ChronicleEntry({
             {transfer.fromId === null ? (
               <span className="font-serif italic font-bold text-foreground">
                 {t("chronicles.forgedUnto")
-                  .replace(
-                    "{brick}",
-                    transfer.color === "red" ? t("honor.name") : t("shame.name"),
-                  )
+                  .replace("{brick}", transfer.color === "red" ? t("honor.name") : t("shame.name"))
                   .replace("{name}", transfer.toName)}
               </span>
             ) : (
@@ -183,7 +199,7 @@ function ChronicleEntry({
                   transferId={transfer.id}
                   isActor={isActor}
                   toast={toast}
-                  onUpdate={(updated) => setStory((s) => s ? { ...s, ...updated } : s)}
+                  onUpdate={(updated) => setStory((s) => (s ? { ...s, ...updated } : s))}
                 />
               ) : (
                 <p className="font-serif text-sm text-muted-foreground italic">
@@ -196,15 +212,11 @@ function ChronicleEntry({
                 isActor={isActor}
                 toast={toast}
                 onAddImage={(img) =>
-                  setStory((s) =>
-                    s ? { ...s, images: [...s.images, img] } : s,
-                  )
+                  setStory((s) => (s ? { ...s, images: [...s.images, img] } : s))
                 }
                 onDeleteImage={(imageId) =>
                   setStory((s) =>
-                    s
-                      ? { ...s, images: s.images.filter((i) => i.id !== imageId) }
-                      : s,
+                    s ? { ...s, images: s.images.filter((i) => i.id !== imageId) } : s,
                   )
                 }
               />
@@ -228,7 +240,12 @@ function StoryDisplay({
   transferId: number;
   isActor: boolean;
   toast: ReturnType<typeof useToast>["toast"];
-  onUpdate: (updated: { description: string; editedBy: number; editedByName: string; editedAt: string }) => void;
+  onUpdate: (updated: {
+    description: string;
+    editedBy: number;
+    editedByName: string;
+    editedAt: string;
+  }) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(story.description ?? "");
@@ -365,12 +382,11 @@ function PhotoGallery({
       {images.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {images.map((img) => (
-            <div key={img.id} className="relative w-24 h-24 rounded-sm overflow-hidden border border-gold/40 group">
-              <a
-                href={`/api/uploads/${img.filename}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+            <div
+              key={img.id}
+              className="relative w-24 h-24 rounded-sm overflow-hidden border border-gold/40 group"
+            >
+              <a href={`/api/uploads/${img.filename}`} target="_blank" rel="noopener noreferrer">
                 <img
                   src={`/api/uploads/${img.filename}`}
                   alt={img.originalName}
@@ -403,7 +419,7 @@ function PhotoGallery({
             size="sm"
             disabled={uploading}
             onClick={(e) => {
-              const input = (e.currentTarget.previousElementSibling as HTMLInputElement);
+              const input = e.currentTarget.previousElementSibling as HTMLInputElement;
               input.click();
             }}
           >
@@ -440,13 +456,7 @@ function WaxSeal({ name, role }: { name: string; role: "knight" | "visitor" }) {
   );
 }
 
-function Marginalia({
-  transferId,
-  currentUser,
-}: {
-  transferId: number;
-  currentUser: AuthUser;
-}) {
+function Marginalia({ transferId, currentUser }: { transferId: number; currentUser: AuthUser }) {
   const { toast } = useToast();
   const [comments, setComments] = useState<TransferComment[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -484,9 +494,7 @@ function Marginalia({
       const raw = err instanceof Error ? err.message : String(err);
       toast({
         title: "Error",
-        description: raw.includes("500")
-          ? t("marginalia.tooLong")
-          : raw,
+        description: raw.includes("500") ? t("marginalia.tooLong") : raw,
         variant: "destructive",
       });
     } finally {
@@ -501,20 +509,14 @@ function Marginalia({
         const { huzzahCount } = await huzzahComment(transferId, comment.id);
         setComments((cs) =>
           cs
-            ? cs.map((c) =>
-                c.id === comment.id
-                  ? { ...c, huzzahCount, huzzahedByMe: true }
-                  : c,
-              )
+            ? cs.map((c) => (c.id === comment.id ? { ...c, huzzahCount, huzzahedByMe: true } : c))
             : cs,
         );
       } catch (err) {
         const raw = err instanceof Error ? err.message : String(err);
         toast({
           title: "Error",
-          description: raw.toLowerCase().includes("huzzah")
-            ? t("marginalia.huzzahRebuke")
-            : raw,
+          description: raw.toLowerCase().includes("huzzah") ? t("marginalia.huzzahRebuke") : raw,
           variant: "destructive",
         });
         refetch();
@@ -529,11 +531,7 @@ function Marginalia({
       try {
         const { blottedAt } = await blotComment(transferId, comment.id);
         setComments((cs) =>
-          cs
-            ? cs.map((c) =>
-                c.id === comment.id ? { ...c, blottedAt } : c,
-              )
-            : cs,
+          cs ? cs.map((c) => (c.id === comment.id ? { ...c, blottedAt } : c)) : cs,
         );
       } catch (err) {
         toast({
@@ -551,9 +549,7 @@ function Marginalia({
       if (!confirm(t("marginalia.confirmChisel"))) return;
       try {
         await chiselComment(transferId, comment.id);
-        setComments((cs) =>
-          cs ? cs.filter((c) => c.id !== comment.id) : cs,
-        );
+        setComments((cs) => (cs ? cs.filter((c) => c.id !== comment.id) : cs));
       } catch (err) {
         toast({
           title: "Error",
@@ -567,10 +563,7 @@ function Marginalia({
   );
 
   const glosses = comments ?? [];
-  const countLabel = t("marginalia.glossCount").replace(
-    "{count}",
-    toRoman(glosses.length),
-  );
+  const countLabel = t("marginalia.glossCount").replace("{count}", toRoman(glosses.length));
 
   return (
     <div className="space-y-3">
@@ -638,8 +631,14 @@ function Marginalia({
                       data-tip={comment.huzzahedByMe ? undefined : t("marginalia.huzzah")}
                       className="stamp-btn bevel"
                     >
-                      <span key={comment.huzzahCount} className="inline-flex items-center gap-1 huzzah-pop">
-                        ✦ {comment.huzzahedByMe ? toRoman(comment.huzzahCount) : t("marginalia.huzzah")}
+                      <span
+                        key={comment.huzzahCount}
+                        className="inline-flex items-center gap-1 huzzah-pop"
+                      >
+                        ✦{" "}
+                        {comment.huzzahedByMe
+                          ? toRoman(comment.huzzahCount)
+                          : t("marginalia.huzzah")}
                         {!comment.huzzahedByMe && comment.huzzahCount > 0 && (
                           <span className="text-gold/50">· {toRoman(comment.huzzahCount)}</span>
                         )}

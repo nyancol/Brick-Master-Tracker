@@ -27,9 +27,7 @@ export function computeTenures(
     .filter((r) => !Number.isNaN(r.at) && r.toId != null)
     .sort(
       (a, b) =>
-        a.at - b.at ||
-        (a.fromId === null ? -1 : 0) - (b.fromId === null ? -1 : 0) ||
-        a.id - b.id,
+        a.at - b.at || (a.fromId === null ? -1 : 0) - (b.fromId === null ? -1 : 0) || a.id - b.id,
     );
 
   for (let i = 0; i < rows.length; i++) {

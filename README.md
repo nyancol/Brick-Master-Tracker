@@ -147,7 +147,7 @@ erDiagram
 Two rows are seeded automatically if the database is empty:
 
 | color | holder (default) |
-|-------|------------------|
+| ----- | ---------------- |
 | red   | Yann             |
 | blue  | Thomas           |
 
@@ -166,7 +166,6 @@ pnpm dev
 # Open http://localhost:5173/api/api-docs
 ```
 
-
 ### Raw spec
 
 The raw OpenAPI specification is available as JSON at `/api/api-docs.json`.
@@ -175,20 +174,20 @@ The raw OpenAPI specification is available as JSON at `/api/api-docs.json`.
 
 ## Technology Stack
 
-| Layer | Technology |
-|-------|-----------|
-| **Runtime** | Node.js 24 |
-| **Language** | TypeScript (strict mode) |
-| **Frontend** | React 19, Vite 7, Tailwind CSS 4 |
-| **Backend** | Express 5 |
-| **Database** | SQLite via better-sqlite3 (raw SQL, no ORM) |
-| **Bundling** | Vite (SPA), esbuild (server) |
-| **i18n** | Custom hook (EN, FR) |
-| **Validation** | Manual input checks |
-| **Logging** | pino (structured JSON; OTLP export to the observability stack) |
-| **Observability** | OpenTelemetry (traces, metrics) + Grafana LGTM stack |
-| **Container** | Docker multi-stage (Alpine) |
-| **Dev env** | mise (node, pnpm, python) |
+| Layer             | Technology                                                     |
+| ----------------- | -------------------------------------------------------------- |
+| **Runtime**       | Node.js 24                                                     |
+| **Language**      | TypeScript (strict mode)                                       |
+| **Frontend**      | React 19, Vite 7, Tailwind CSS 4                               |
+| **Backend**       | Express 5                                                      |
+| **Database**      | SQLite via better-sqlite3 (raw SQL, no ORM)                    |
+| **Bundling**      | Vite (SPA), esbuild (server)                                   |
+| **i18n**          | Custom hook (EN, FR)                                           |
+| **Validation**    | Manual input checks                                            |
+| **Logging**       | pino (structured JSON; OTLP export to the observability stack) |
+| **Observability** | OpenTelemetry (traces, metrics) + Grafana LGTM stack           |
+| **Container**     | Docker multi-stage (Alpine)                                    |
+| **Dev env**       | mise (node, pnpm, python)                                      |
 
 ---
 
@@ -254,16 +253,19 @@ DEV_LOGIN=false pnpm dev
 Run through this checklist every time you open a PR or push a commit:
 
 1. **Type-check** — ensure no TypeScript errors:
+
    ```bash
    pnpm typecheck
    ```
 
 2. **Build** — verify the production bundle compiles cleanly:
+
    ```bash
    pnpm build
    ```
 
 3. **Dev smoke test** — start the dev server and manually test the change:
+
    ```bash
    pnpm dev
    ```
@@ -302,6 +304,7 @@ docker run -v brick-data:/app/data -p 5000:5000 brick-tracker
 ```
 
 The Dockerfile is a multi-stage build:
+
 1. **Stage 1 (`build`)**: Install deps with `build-base` (for native compilation), run `pnpm build` (type-check + Vite + esbuild), prune devDependencies.
 2. **Stage 2 (`production`)**: Copy built artifacts and runtime deps. Run as non-root `node` user. Mount a volume at `/app/data` to persist `brick.db`.
 
@@ -311,11 +314,11 @@ The Dockerfile is a multi-stage build:
 
 Three compose entry points share two Docker networks (`caddy_public` for anything behind the reverse proxy, `telemetry` for the observability backend):
 
-| Environment | Command | App URL | Data |
-|-------------|---------|---------|------|
-| **Production** | `docker compose up -d --build` | `:5000` (via Caddy) | bind mount `./brick-tracker-data` |
-| **Preprod** | `mise run preprod-up` | `https://brique-dev.patates.club` (`:5173`) | isolated volume `brick-tracker-preprod-data` |
-| **Observability** | `cd obs && docker compose up -d` | Grafana UI via Caddy (`lgtm:3000`) | volume `obs_lgtm-data` |
+| Environment       | Command                          | App URL                                     | Data                                         |
+| ----------------- | -------------------------------- | ------------------------------------------- | -------------------------------------------- |
+| **Production**    | `docker compose up -d --build`   | `:5000` (via Caddy)                         | bind mount `./brick-tracker-data`            |
+| **Preprod**       | `mise run preprod-up`            | `https://brique-dev.patates.club` (`:5173`) | isolated volume `brick-tracker-preprod-data` |
+| **Observability** | `cd obs && docker compose up -d` | Grafana UI via Caddy (`lgtm:3000`)          | volume `obs_lgtm-data`                       |
 
 Start the observability stack first — it creates the `telemetry` network every app instance joins.
 
