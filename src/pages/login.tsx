@@ -71,7 +71,13 @@ export default function Login() {
               >
                 {user.displayName}
                 <span className="ml-2 text-[10px] font-mono tracking-widest text-gold">
-                  {t(user.role === "knight" ? "role.knight" : "role.visitor")}
+                  {t(
+                    user.role === "knight"
+                      ? "role.knight"
+                      : user.role === "service"
+                        ? "role.service"
+                        : "role.visitor",
+                  )}
                 </span>
               </button>
             ))}

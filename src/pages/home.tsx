@@ -170,8 +170,9 @@ export default function Home({ user, users, environment }: Props) {
   const redTenure = useMemo(() => computeTenures(transfers, "red"), [transfers]);
   const blueTenure = useMemo(() => computeTenures(transfers, "blue"), [transfers]);
 
-  const isRedHolder = redBrick?.holderId === user.id && user.role === "knight";
-  const isBlueHolder = blueBrick?.holderId === user.id && user.role === "knight";
+  const canCarry = user.role === "knight" || user.role === "service";
+  const isRedHolder = redBrick?.holderId === user.id && canCarry;
+  const isBlueHolder = blueBrick?.holderId === user.id && canCarry;
 
   if (bricksLoading) {
     return (
@@ -193,7 +194,13 @@ export default function Home({ user, users, environment }: Props) {
           <div className="flex items-center gap-2 text-sm text-card-foreground bg-card bevel px-3 py-0.5 font-mono leading-none">
             {user.displayName}
             <span className="text-[10px] uppercase tracking-widest text-gold">
-              {t(user.role === "knight" ? "role.knight" : "role.visitor")}
+              {t(
+                user.role === "knight"
+                  ? "role.knight"
+                  : user.role === "service"
+                    ? "role.service"
+                    : "role.visitor",
+              )}
             </span>
           </div>
           <a
@@ -383,7 +390,7 @@ export default function Home({ user, users, environment }: Props) {
                 <p className="text-sm font-mono text-shame/70 uppercase tracking-widest">
                   {t("shame.holderWaiting")}
                 </p>
-              ) : user.role === "knight" ? (
+              ) : user.role === "knight" || user.role === "service" ? (
                 <fieldset className="group-box w-full px-3 pb-3 pt-1.5">
                   <legend className="font-mono text-xs uppercase tracking-widest text-shame/80">
                     {t("shame.seize")}

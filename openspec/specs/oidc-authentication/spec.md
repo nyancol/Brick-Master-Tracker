@@ -114,6 +114,18 @@ The system SHALL assign initial brick ownership on first database creation based
 - **WHEN** the database already has users and brick_state rows
 - **THEN** the bootstrap logic SHALL NOT reassign brick ownership
 
+### Requirement: Default technical/service user
+
+The system SHALL always seed a default technical/service user (`santa-bot`, email `santa-bot@patates.club`, subject `client-631868e5-bc1f-46f2-9056-8ed7da1d3d1b`) with `role = 'service'` at startup in every environment. The seed SHALL be idempotent and SHALL never downgrade the role. The subject, email, username, and display name SHALL be overridable via the `SERVICE_SUB`, `SERVICE_EMAIL`, `SERVICE_USERNAME`, and `SERVICE_DISPLAY_NAME` environment variables.
+
+#### Scenario: Fresh database boots with santa-bot
+- **WHEN** the server starts with an empty `users` table
+- **THEN** a user row with the default service subject and `role = 'service'` SHALL exist afterwards
+
+#### Scenario: Service subject never loses its role
+- **WHEN** any upsert or OIDC login references the reserved service subject with a non-service role
+- **THEN** the stored role SHALL remain `'service'`
+
 ### Requirement: API resource-server tokens (read service access)
 
 The system SHALL accept Pocket ID API access tokens (RFC 8707 resource tokens issued via the client-credentials grant) as Bearer credentials on auth-required read endpoints, so service users can read the app with limited permissions and no session. Bearer tokens SHALL be validated against the Pocket ID JWKS (signature, issuer, audience, expiry) and SHALL require the read permission (`read:bricks`, or `write:bricks` which implies read).
@@ -147,11 +159,11 @@ The system SHALL accept Pocket ID API access tokens (RFC 8707 resource tokens is
 The system SHALL accept Bearer tokens with the `write:bricks` scope on brick-transfer endpoints (`POST /api/bricks/:color/transfer`, `POST /api/bricks/blue/seize`) and chronicle-gloss creation (`POST /api/transfers/:id/comments`), so service users can transfer bricks between players and write messages in the chronicles without a session. All other write endpoints (story edit, image upload/delete, huzzah, blot, chisel) SHALL remain session-only. The token's `sub` SHALL map to a known user (`users.sub`); business rules (knight role, current-holder, sender-only where applicable) SHALL apply unchanged, with the mapped user as actor.
 
 #### Scenario: Transfer with valid write token
-- **WHEN** a request to `POST /api/bricks/:color/transfer` carries a valid Bearer token with `write:bricks` scope whose `sub` maps to a knight user who is the current holder of that brick
+- **WHEN** a request to `POST /api/bricks/:color/transfer` carries a valid Bearer token with `write:bricks` scope whose `sub` maps to a knight or service user who is the current holder of that brick
 - **THEN** the system SHALL perform the transfer, recording the mapped user as actor, exactly as for a session transfer
 
 #### Scenario: Seize with valid write token
-- **WHEN** a request to `POST /api/bricks/blue/seize` carries a valid Bearer token with `write:bricks` scope whose `sub` maps to a knight user who is not the current holder
+- **WHEN** a request to `POST /api/bricks/blue/seize` carries a valid Bearer token with `write:bricks` scope whose `sub` maps to a knight or service user who is not the current holder
 - **THEN** the system SHALL perform the seizure, recording the mapped user as actor
 
 #### Scenario: Chronicle gloss with valid write token

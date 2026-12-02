@@ -1,4 +1,4 @@
-export type UserRole = "knight" | "visitor";
+export type UserRole = "knight" | "visitor" | "service";
 
 export type BrickColor = "red" | "blue";
 

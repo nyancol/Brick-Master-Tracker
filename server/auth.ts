@@ -16,8 +16,26 @@ const clientSecret = process.env.OIDC_CLIENT_SECRET;
 // the provider exactly (accents included). Unrecognized/missing groups → visitor.
 const KNIGHT_GROUP = process.env.OIDC_GROUP_KNIGHTS ?? "Les Chevaliers de l'Amitié";
 const VISITOR_GROUP = process.env.OIDC_GROUP_VISITORS ?? "Les Visiteurs";
+// Optional OIDC group granting the technical/service role (machine users that
+// act via API tokens with read:bricks / write:bricks scopes). Unset by default.
+const SERVICE_GROUP = process.env.OIDC_GROUP_SERVICE ?? "";
 
-export function deriveRoleFromGroups(groups: string[]): UserRole {
+// Default technical/service user, always present. It authenticates with Bearer
+// API tokens (sub = Pocket ID client id) to transfer bricks from front-facing
+// systems and write chronicle glosses. It never logs in interactively.
+export const DEFAULT_SERVICE_SUB =
+  process.env.SERVICE_SUB ?? "client-631868e5-bc1f-46f2-9056-8ed7da1d3d1b";
+const DEFAULT_SERVICE_EMAIL = process.env.SERVICE_EMAIL ?? "santa-bot@patates.club";
+const DEFAULT_SERVICE_USERNAME = process.env.SERVICE_USERNAME ?? "santa-bot";
+const DEFAULT_SERVICE_DISPLAY_NAME = process.env.SERVICE_DISPLAY_NAME ?? "santa-bot";
+
+function isServiceSub(sub: string): boolean {
+  return sub === DEFAULT_SERVICE_SUB;
+}
+
+export function deriveRoleFromGroups(groups: string[], sub?: string): UserRole {
+  if (sub && isServiceSub(sub)) return "service";
+  if (SERVICE_GROUP && groups.includes(SERVICE_GROUP)) return "service";
   if (groups.includes(KNIGHT_GROUP)) return "knight";
   return "visitor";
 }
@@ -135,7 +153,7 @@ export async function handleCallback(currentUrl: URL, stored: StoredParams): Pro
   const groups = Array.isArray(rawGroups)
     ? rawGroups.filter((g): g is string => typeof g === "string")
     : [];
-  const role = deriveRoleFromGroups(groups);
+  const role = deriveRoleFromGroups(groups, sub);
   if (role === "visitor" && !groups.includes(VISITOR_GROUP)) {
     logger.warn(
       { email, sub, groups },
@@ -157,6 +175,9 @@ export function upsertUser(
   avatarUrl: string | null,
   role: UserRole,
 ): User {
+  // The default service user must never lose its role (e.g. via an OIDC login
+  // without the service group): its sub alone designates it as technical.
+  const effectiveRole: UserRole = isServiceSub(sub) ? "service" : role;
   const existing = db
     .prepare("SELECT id, email, display_name, username, avatar_url FROM users WHERE sub = ?")
     .get(sub) as
@@ -172,14 +193,14 @@ export function upsertUser(
   if (existing) {
     db.prepare(
       "UPDATE users SET email = ?, display_name = ?, username = ?, avatar_url = ?, role = ? WHERE id = ?",
-    ).run(email, displayName, username, avatarUrl, role, existing.id);
+    ).run(email, displayName, username, avatarUrl, effectiveRole, existing.id);
     return {
       id: existing.id,
       sub,
       email,
       displayName,
       username,
-      role,
+      role: effectiveRole,
       avatarUrl,
       createdAt: 0,
     };
@@ -190,7 +211,7 @@ export function upsertUser(
     .prepare(
       "INSERT INTO users (sub, email, display_name, username, avatar_url, role, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
     )
-    .run(sub, email, displayName, username, avatarUrl, role, now);
+    .run(sub, email, displayName, username, avatarUrl, effectiveRole, now);
 
   return {
     id: Number(result.lastInsertRowid),
@@ -198,10 +219,21 @@ export function upsertUser(
     email,
     displayName,
     username,
-    role,
+    role: effectiveRole,
     avatarUrl,
     createdAt: now,
   };
+}
+
+export function ensureDefaultServiceUser(): User {
+  return upsertUser(
+    DEFAULT_SERVICE_SUB,
+    DEFAULT_SERVICE_EMAIL,
+    DEFAULT_SERVICE_DISPLAY_NAME,
+    DEFAULT_SERVICE_USERNAME,
+    null,
+    "service",
+  );
 }
 
 export function maybeBootstrapBricks(user: User): void {

@@ -20,10 +20,10 @@ The system SHALL require a valid session to call the transfer endpoint.
 
 ### Requirement: Only holder can transfer
 
-The system SHALL enforce that only the user who currently holds a brick can transfer it to someone else, and that only users with the `knight` role can transfer at all. Since only the holder can initiate a transfer, the role check effectively blocks visitors — including a demoted current holder, whose brick SHALL remain frozen (nobody can transfer it) until their role is restored at the OIDC provider and they re-login.
+The system SHALL enforce that only the user who currently holds a brick can transfer it to someone else, and that only users with the `knight` or `service` role can transfer at all. Since only the holder can initiate a transfer, the role check effectively blocks visitors — including a demoted current holder, whose brick SHALL remain frozen (nobody can transfer it) until their role is restored at the OIDC provider and they re-login.
 
 #### Scenario: Holder transfers their own brick
-- **WHEN** an authenticated user whose `role = 'knight'` has an id matching the brick's current `holder_id` and transfers to a valid other user
+- **WHEN** an authenticated user whose `role = 'knight'` or `role = 'service'` has an id matching the brick's current `holder_id` and transfers to a valid other user
 - **THEN** the system SHALL execute the transfer and update the brick state
 
 #### Scenario: Non-holder attempts transfer
@@ -36,7 +36,7 @@ The system SHALL enforce that only the user who currently holds a brick can tran
 
 ### Requirement: Transfer target is any authenticated user
 
-The system SHALL allow transfers only to users with the `knight` role, except the current holder. Transfers to visitors SHALL be rejected.
+The system SHALL allow transfers only to users with the `knight` or `service` role, except the current holder. Transfers to visitors SHALL be rejected.
 
 #### Scenario: Transfer to another knight
 - **WHEN** the authenticated knight holder transfers to a user_id that exists in the users table, has `role = 'knight'`, and is not the holder
