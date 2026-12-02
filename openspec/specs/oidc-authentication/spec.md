@@ -114,13 +114,13 @@ The system SHALL assign initial brick ownership on first database creation based
 - **WHEN** the database already has users and brick_state rows
 - **THEN** the bootstrap logic SHALL NOT reassign brick ownership
 
-### Requirement: API resource-server tokens (read-only service access)
+### Requirement: API resource-server tokens (read service access)
 
-The system SHALL accept Pocket ID API access tokens (RFC 8707 resource tokens issued via the client-credentials grant) as Bearer credentials on auth-required read endpoints, so service users can read the app with limited permissions and no session. Bearer tokens SHALL be validated against the Pocket ID JWKS (signature, issuer, audience, expiry) and SHALL require the read permission. All write endpoints SHALL remain session-only, so holders of the read permission are truly read-only.
+The system SHALL accept Pocket ID API access tokens (RFC 8707 resource tokens issued via the client-credentials grant) as Bearer credentials on auth-required read endpoints, so service users can read the app with limited permissions and no session. Bearer tokens SHALL be validated against the Pocket ID JWKS (signature, issuer, audience, expiry) and SHALL require the read permission (`read:bricks`, or `write:bricks` which implies read).
 
 #### Scenario: Auth-required read with valid read token
 - **WHEN** a request to `GET /api/transfers/:id/comments` or `GET /api/uploads/:filename` carries `Authorization: Bearer <token>` where the token's audience is `OIDC_API_RESOURCE` and its scopes include `read:bricks` (or `write:bricks`, which implies read)
-- **THEN** the system SHALL accept the request as authenticated; for comments, `huzzahedByMe` SHALL be `false` since machine tokens have no user
+- **THEN** the system SHALL accept the request as authenticated; for comments, `huzzahedByMe` SHALL be `false` since machine tokens have no session user
 
 #### Scenario: Auth-required read without credentials
 - **WHEN** a request to an auth-required read endpoint carries no session cookie and no Bearer token
@@ -134,10 +134,6 @@ The system SHALL accept Pocket ID API access tokens (RFC 8707 resource tokens is
 - **WHEN** a request carries a Bearer token with an invalid signature, wrong issuer or audience, or past expiry
 - **THEN** the system SHALL return a 401 status
 
-#### Scenario: Bearer token on write endpoint
-- **WHEN** a request to any write endpoint (transfer, seize, story edit, image upload/delete, comment, huzzah, blot, chisel) carries only a Bearer token and no session cookie
-- **THEN** the system SHALL return a 401 status, since writes require a session
-
 #### Scenario: API resource unconfigured
 - **WHEN** `OIDC_API_RESOURCE` (or `API_RESOURCE`) is empty or unset and a request carries a Bearer token
 - **THEN** the system SHALL reject the token with a 401 status while session authentication keeps working
@@ -145,3 +141,31 @@ The system SHALL accept Pocket ID API access tokens (RFC 8707 resource tokens is
 #### Scenario: Public reads need no token
 - **WHEN** a request targets a public endpoint (`/api/bricks`, `/api/transfers`, `/api/transfers/:id/story`, `/api/flags`, `/api/environment`)
 - **THEN** the system SHALL serve it with no authentication, with or without a Bearer token
+
+### Requirement: API resource-server tokens (write service access)
+
+The system SHALL accept Bearer tokens with the `write:bricks` scope on brick-transfer endpoints (`POST /api/bricks/:color/transfer`, `POST /api/bricks/blue/seize`) and chronicle-gloss creation (`POST /api/transfers/:id/comments`), so service users can transfer bricks between players and write messages in the chronicles without a session. All other write endpoints (story edit, image upload/delete, huzzah, blot, chisel) SHALL remain session-only. The token's `sub` SHALL map to a known user (`users.sub`); business rules (knight role, current-holder, sender-only where applicable) SHALL apply unchanged, with the mapped user as actor.
+
+#### Scenario: Transfer with valid write token
+- **WHEN** a request to `POST /api/bricks/:color/transfer` carries a valid Bearer token with `write:bricks` scope whose `sub` maps to a knight user who is the current holder of that brick
+- **THEN** the system SHALL perform the transfer, recording the mapped user as actor, exactly as for a session transfer
+
+#### Scenario: Seize with valid write token
+- **WHEN** a request to `POST /api/bricks/blue/seize` carries a valid Bearer token with `write:bricks` scope whose `sub` maps to a knight user who is not the current holder
+- **THEN** the system SHALL perform the seizure, recording the mapped user as actor
+
+#### Scenario: Chronicle gloss with valid write token
+- **WHEN** a request to `POST /api/transfers/:id/comments` carries a valid Bearer token with `write:bricks` scope whose `sub` maps to a known user
+- **THEN** the system SHALL create the gloss with the mapped user as author
+
+#### Scenario: Write with read-only token
+- **WHEN** a request to a write endpoint carries a valid Bearer token whose scopes include `read:bricks` but not `write:bricks`
+- **THEN** the system SHALL return a 403 status
+
+#### Scenario: Write token with unknown actor
+- **WHEN** a request to a write endpoint carries a valid Bearer token with `write:bricks` scope whose `sub` does not match any `users.sub`
+- **THEN** the system SHALL return a 403 status
+
+#### Scenario: Bearer token on other write endpoints
+- **WHEN** a request to any other write endpoint (story edit, image upload/delete, huzzah, blot, chisel) carries only a Bearer token and no session cookie
+- **THEN** the system SHALL return a 401 status, since those writes require a session
