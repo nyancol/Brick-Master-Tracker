@@ -21,7 +21,11 @@ services:
       DATA_PATH: /app/data
       PORT: "${PORT:-5000}"
       APP_URL: "${APP_URL:-}"
-      NODE_ENV: "${NODE_ENV:-}"
+      # Pinned like APP_ENV and DATA_PATH below: the Dockerfile already sets
+      # NODE_ENV=production, but an explicit empty interpolation here would
+      # override it with "" — which re-enabled dev login in production
+      # (isDevLoginEnabled gates on NODE_ENV). Never interpolate this.
+      NODE_ENV: production
       DEV_LOGIN: "${DEV_LOGIN:-}"
       SESSION_SECRET: "${SESSION_SECRET:-}"
       OIDC_ISSUER: "${OIDC_ISSUER:-}"
