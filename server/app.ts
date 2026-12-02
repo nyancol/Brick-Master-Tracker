@@ -385,6 +385,7 @@ const swaggerSpec = swaggerJsdoc({
       { name: "Health", description: "Health check endpoints" },
       { name: "Site", description: "Site-wide counters and statistics" },
       { name: "Authentication", description: "Login, logout, and session management" },
+      { name: "Users", description: "User directory lookup by id or sub" },
       { name: "Bricks", description: "Current brick state and holder info" },
       { name: "Transfers", description: "Transfer history, stories, and brick transfer actions" },
       { name: "Marginalia", description: "Glosses (comments) on chronicle entries" },
@@ -865,6 +866,101 @@ app.post("/auth/dev/login", (req, res) => {
     countLogin("dev", "success");
     res.json(getAuthMe(user.id));
   });
+});
+
+// GET /users/:identifier — user details by id or sub (read scope)
+/**
+ * @openapi
+ * /users/{identifier}:
+ *   get:
+ *     tags: [Users]
+ *     summary: Get user details by id or sub
+ *     operationId: getUserByIdentifier
+ *     description: >
+ *       Returns the full user record for a numeric user id (e.g. `7`) or an
+ *       OIDC/dev subject (e.g. `dev:alice`, URL-encoded when it contains
+ *       reserved characters). Intended for front-facing systems acting with
+ *       a Bearer API token; session users may also call it.
+ *     security:
+ *       - cookieAuth: []
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: identifier
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Numeric user id or user sub
+ *     responses:
+ *       200:
+ *         description: User details
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/User"
+ *       401:
+ *         description: Not authenticated
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/Error"
+ *       403:
+ *         description: Missing required scope
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/Error"
+ *       404:
+ *         description: User not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/Error"
+ */
+app.get("/users/:identifier", requireReadApi, (req, res) => {
+  try {
+    const identifier = req.params.identifier as string;
+    type UserRow = {
+      id: number;
+      sub: string;
+      email: string;
+      display_name: string;
+      username: string;
+      role: "knight" | "visitor" | "service";
+      avatar_url: string | null;
+      created_at: number;
+    };
+    const byId = db.prepare(
+      "SELECT id, sub, email, display_name, username, role, avatar_url, created_at FROM users WHERE id = ?",
+    );
+    const bySub = db.prepare(
+      "SELECT id, sub, email, display_name, username, role, avatar_url, created_at FROM users WHERE sub = ?",
+    );
+    let row: UserRow | undefined;
+    if (/^\d+$/.test(identifier)) {
+      row = byId.get(Number(identifier)) as UserRow | undefined;
+      row ??= bySub.get(identifier) as UserRow | undefined;
+    } else {
+      row = bySub.get(identifier) as UserRow | undefined;
+    }
+    if (!row) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+    res.json({
+      id: row.id,
+      sub: row.sub,
+      email: row.email,
+      displayName: row.display_name,
+      username: row.username,
+      role: row.role,
+      avatarUrl: row.avatar_url,
+      createdAt: row.created_at,
+    });
+  } catch (err) {
+    req.log.error({ err }, "GET /users/:identifier failed");
+    res.status(500).json({ error: "Internal server error" });
+  }
 });
 
 // GET /bricks
