@@ -47,7 +47,7 @@ fi
 echo "Building + starting preprod for branch $BRANCH ($HEAD_SHA)..."
 $COMPOSE up -d --build
 
-HOST_PORT="${HOST_PORT:-$(grep -E '^HOST_PORT=' .env.preprod 2>/dev/null | cut -d= -f2)}"
+HOST_PORT="${HOST_PORT:-$(grep -E '^HOST_PORT=' .env.preprod 2>/dev/null | cut -d= -f2 || true)}"
 HOST_PORT="${HOST_PORT:-5173}"
 BASE="http://localhost:${HOST_PORT:-5173}"
 echo "Waiting for health at $BASE/api/healthz (mode: ${HEALTHCHECK_MODE:-host}) ..."
@@ -69,7 +69,7 @@ if ! http_get /api/healthz; then
   exit 1
 fi
 HEALTH="$HTTP_BODY"
-APP_URL="$(grep -E '^APP_URL=' .env.preprod 2>/dev/null | cut -d= -f2-)"
+APP_URL="$(grep -E '^APP_URL=' .env.preprod 2>/dev/null | cut -d= -f2- || true)"
 NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 {
   echo "SLOT_BRANCH=$BRANCH"
