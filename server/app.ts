@@ -325,7 +325,12 @@ app.use(
     cookie: {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.APP_URL?.startsWith("https") === true,
+      // 'auto' sets the Secure attribute only when the request itself is
+      // secure (req.secure, honoring trust-proxy + X-Forwarded-Proto from
+      // Caddy). A static `secure: APP_URL.startsWith("https")` refuses to
+      // emit the cookie at all over direct-http access (e.g. preprod via
+      // http://localhost:5173), making every login silently not stick.
+      secure: "auto",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     },
   }),
