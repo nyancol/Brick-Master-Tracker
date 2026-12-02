@@ -2,3 +2,6 @@
 # Add entries here only for verified false positives.
 # Generate fingerprints from a scan report, e.g.:
 #   betterleaks protect --staged -v 2>&1 | head -50
+# .env.example at 680dbb2 held POSTGRES_PASSWORD=postgres — a dummy default
+# in a sample file (never a real credential), removed since. History kept.
+680dbb28cd184850f078c935baca601c254a2b5e:.env.example:generic-password:17
