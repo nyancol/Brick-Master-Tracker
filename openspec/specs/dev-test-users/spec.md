@@ -2,29 +2,33 @@
 
 ## Purpose
 
-Development-only authentication that lets a developer sign in as a dev identity without contacting the OIDC provider, so the multi-user transfer flow can be exercised locally. Following the secret-santa pattern, there is no hardcoded user list: any valid name signs in as `dev:<name>` (created on demand). In dev and preprod the database is additionally seeded with Alice and Bob, the initial brick holders.
+Development-only authentication that lets a developer sign in as a dev identity without contacting the OIDC provider, so the multi-user transfer flow can be exercised locally. Following the secret-santa pattern, there is no hardcoded user list: any valid name signs in as `dev:<name>` (created on demand). Only the dev environment seeds Alice and Bob, the initial brick holders — staging/preprod and production never seed dev users and never expose dev login.
 
 ## Requirements
 
 ### Requirement: Dev login gating
 
-Dev-only test-user login SHALL be available only outside production, and SHALL be opt-out via configuration. The system SHALL NOT expose dev login endpoints in a production build.
+Dev-only test-user login SHALL be available only in the dev environment, and SHALL be opt-out via configuration. The system SHALL NOT expose dev login endpoints in staging/preprod or production builds.
 
 #### Scenario: Development environment
-- **WHEN** the server runs with `NODE_ENV` unset or set to any value other than `production`
+- **WHEN** the server runs with `APP_ENV` unset or set to `dev`, and `NODE_ENV` is not `production`
 - **THEN** dev login SHALL be enabled unless explicitly disabled with `DEV_LOGIN=false`
 
 #### Scenario: Production environment
-- **WHEN** the server runs with `NODE_ENV=production`
+- **WHEN** the server runs with `NODE_ENV=production` or `APP_ENV=production`
 - **THEN** dev login SHALL be disabled regardless of `DEV_LOGIN`
 
+#### Scenario: Staging/preprod environment
+- **WHEN** the server runs with `APP_ENV=staging` (preprod)
+- **THEN** dev login SHALL be disabled regardless of `DEV_LOGIN` or `NODE_ENV`
+
 #### Scenario: Explicit opt-out in development
-- **WHEN** the server runs in a non-production environment with `DEV_LOGIN=false`
+- **WHEN** the server runs in the dev environment with `DEV_LOGIN=false`
 - **THEN** dev login SHALL be disabled
 
 ### Requirement: Test user seeding
 
-In development and preprod, the system SHALL ensure the two canonical seed users (Alice and Bob, both knights) exist in the `users` table, identified by stable synthetic subjects under a `dev:` namespace. No other users SHALL be hardcoded.
+Only in the dev environment, the system SHALL ensure the two canonical seed users (Alice and Bob, both knights) exist in the `users` table, identified by stable synthetic subjects under a `dev:` namespace. No other users SHALL be hardcoded.
 
 #### Scenario: Seed on startup
 - **WHEN** the server starts with dev login enabled and the seed users do not yet exist
@@ -36,7 +40,7 @@ In development and preprod, the system SHALL ensure the two canonical seed users
 
 ### Requirement: Dev brick bootstrap
 
-In development and preprod, on a freshly initialized database, the system SHALL assign initial brick ownership to the seeded users so the transfer flow is immediately testable. Each brick's chronicle SHALL contain only its genesis entry (empty chronicles).
+Only in the dev environment, on a freshly initialized database, the system SHALL assign initial brick ownership to the seeded users so the transfer flow is immediately testable. Each brick's chronicle SHALL contain only its genesis entry (empty chronicles).
 
 #### Scenario: Fresh database
 - **WHEN** the server starts with dev login enabled and `brick_state` is empty

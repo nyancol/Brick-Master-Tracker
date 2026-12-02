@@ -232,12 +232,12 @@ evaluates before every other import and can patch `http`/Express), and
 
 ### Testing with dev users (no OIDC provider)
 
-During development you can sign in without the OIDC provider. When dev login is enabled (the default outside production), the login page shows a **"Dev test users"** picker with the two seeded accounts — **Alice** and **Bob** — plus a free-form field to sign in as any other dev name (mirroring the secret-santa dev-login pattern: identities are created on demand as `dev:<name>`, never from a hardcoded user list).
+During development you can sign in without the OIDC provider. When dev login is enabled (dev environment only — never in staging/preprod or production), the login page shows a **"Dev test users"** picker with the two seeded accounts — **Alice** and **Bob** — plus a free-form field to sign in as any other dev name (mirroring the secret-santa dev-login pattern: identities are created on demand as `dev:<name>`, never from a hardcoded user list).
 
 - Each sign-in establishes a real session as a knight, so you can test the full multi-user transfer flow (holders, recipient pickers, transfer authorization) by signing in as different users.
-- On a freshly initialized database, the red brick is bootstrapped to **Alice** and the blue brick to **Bob**, with empty chronicles (genesis entries only), so transfers are testable immediately. The same seeding runs in preprod (`NODE_ENV=staging`).
+- On a freshly initialized database, the red brick is bootstrapped to **Alice** and the blue brick to **Bob**, with empty chronicles (genesis entries only), so transfers are testable immediately. This seeding runs in dev only, never in preprod or production.
 - Real users get the `knight` role only when their OIDC `groups` claim includes the configured knights group (`OIDC_GROUP_KNIGHTS`, default `chovaliers`); everyone else is a `visitor`.
-- Dev login is disabled automatically when `NODE_ENV=production`. To disable it explicitly in development, set `DEV_LOGIN=false` in your environment.
+- Dev login is disabled automatically outside the dev environment (`APP_ENV=staging`/`production`, or `NODE_ENV=production` as a backstop). To disable it explicitly in development, set `DEV_LOGIN=false` in your environment.
 
 ```bash
 # Start the dev server, then open http://localhost:5173 and use the test-user picker

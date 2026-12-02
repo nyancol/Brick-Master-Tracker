@@ -3,6 +3,7 @@ import type { Configuration, TokenEndpointResponseHelpers } from "openid-client"
 import { randomBytes } from "node:crypto";
 import db, { ensureGenesisRow } from "./db.js";
 import logger from "./logger.js";
+import { getAppEnvironment } from "./env.js";
 import type { User, SessionUser, UserRole } from "../shared/types.js";
 
 let oidcConfig: Configuration | null = null;
@@ -347,6 +348,11 @@ const DEV_SEED_NAMES = ["alice", "bob"] as const;
 
 export function isDevLoginEnabled(): boolean {
   if (process.env.NODE_ENV === "production") return false;
+  // Dev identities must only ever exist in dev: preprod mirrors production
+  // data (APP_ENV=staging) and production pins APP_ENV=production, so gating
+  // on the deployment identity keeps dev login out of both even if NODE_ENV
+  // is misconfigured (e.g. blanked by compose interpolation).
+  if (getAppEnvironment() !== "dev") return false;
   return process.env.DEV_LOGIN !== "false";
 }
 
