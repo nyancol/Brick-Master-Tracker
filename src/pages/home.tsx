@@ -40,10 +40,7 @@ interface LedgerRow {
 function buildLedgerRows(tenure: TenureData, users: UserEntry[]): LedgerRow[] {
   return users
     .filter(
-      (u) =>
-        u.role === "knight" ||
-        tenure.totalsMs.has(u.id) ||
-        tenure.currentHolderId === u.id,
+      (u) => u.role === "knight" || tenure.totalsMs.has(u.id) || tenure.currentHolderId === u.id,
     )
     .map((u) => ({
       userId: u.id,
@@ -140,18 +137,17 @@ export default function Home({ user, users, environment }: Props) {
         setChroniclesKey((k) => k + 1);
       } catch (err) {
         const raw = err instanceof Error ? err.message : String(err);
-        const description =
-          raw.includes("Only knights can transfer this brick")
-            ? t("transfer.onlyKnights")
-            : raw.includes("Recipient is not a participant — only knights can hold the brick")
-              ? t("transfer.recipientNotKnight")
-              : raw.includes("The Shame cannot be given")
-                ? t("transfer.shameCannotBeGiven")
-                : raw.includes("Only another knight may seize the Shame")
-                  ? t("transfer.seizeOnlyAnotherKnight")
-                  : raw.includes("Only knights can seize the Shame")
-                    ? t("transfer.seizeOnlyKnights")
-                    : raw;
+        const description = raw.includes("Only knights can transfer this brick")
+          ? t("transfer.onlyKnights")
+          : raw.includes("Recipient is not a participant — only knights can hold the brick")
+            ? t("transfer.recipientNotKnight")
+            : raw.includes("The Shame cannot be given")
+              ? t("transfer.shameCannotBeGiven")
+              : raw.includes("Only another knight may seize the Shame")
+                ? t("transfer.seizeOnlyAnotherKnight")
+                : raw.includes("Only knights can seize the Shame")
+                  ? t("transfer.seizeOnlyKnights")
+                  : raw;
         toast({
           title: t("transferFailed"),
           description,
@@ -255,18 +251,13 @@ export default function Home({ user, users, environment }: Props) {
             icon={{ src: "/gifs/swords.gif" }}
             titleBarClassName="bg-gradient-to-b from-[#8a3b34] to-[#571f1a]"
             titleTextClassName="text-[#f3e2c8]"
-            suffix={
-              <span className="font-mono text-[10px] text-[#f3e2c8]/70">
-                HONOR.EXE
-              </span>
-            }
+            suffix={<span className="font-mono text-[10px] text-[#f3e2c8]/70">HONOR.EXE</span>}
             refuseToastTitle={t("window.refuseHonor")}
             statusBar={
               <StatusBar
                 left={t("window.brickCount")}
                 right={
-                  redTenure.currentHolderId != null &&
-                  redTenure.currentHolderSinceMs != null ? (
+                  redTenure.currentHolderId != null && redTenure.currentHolderSinceMs != null ? (
                     <>
                       <LiveTenure
                         closedMs={redTenure.closedMs.get(redTenure.currentHolderId) ?? 0}
@@ -326,7 +317,10 @@ export default function Home({ user, users, environment }: Props) {
                 </fieldset>
               ) : (
                 <p className="text-sm font-mono text-honor/70 uppercase tracking-widest">
-                  {t("honor.waitingForTransfer").replace("{name}", redBrick?.holderName || "someone")}
+                  {t("honor.waitingForTransfer").replace(
+                    "{name}",
+                    redBrick?.holderName || "someone",
+                  )}
                 </p>
               )}
             </div>
@@ -348,18 +342,13 @@ export default function Home({ user, users, environment }: Props) {
             icon={{ src: "/gifs/skull.gif" }}
             titleBarClassName="bg-gradient-to-b from-[#2f3567] to-[#141838]"
             titleTextClassName="text-[#d6dcff]"
-            suffix={
-              <span className="font-mono text-[10px] text-[#d6dcff]/70">
-                SHAME.EXE
-              </span>
-            }
+            suffix={<span className="font-mono text-[10px] text-[#d6dcff]/70">SHAME.EXE</span>}
             refuseToastTitle={t("window.refuseShame")}
             statusBar={
               <StatusBar
                 left={t("window.brickCount")}
                 right={
-                  blueTenure.currentHolderId != null &&
-                  blueTenure.currentHolderSinceMs != null ? (
+                  blueTenure.currentHolderId != null && blueTenure.currentHolderSinceMs != null ? (
                     <>
                       <LiveTenure
                         closedMs={blueTenure.closedMs.get(blueTenure.currentHolderId) ?? 0}
@@ -419,7 +408,10 @@ export default function Home({ user, users, environment }: Props) {
                 </fieldset>
               ) : (
                 <p className="text-sm font-mono text-shame/70 uppercase tracking-widest">
-                  {t("shame.waitingForTransfer").replace("{name}", blueBrick?.holderName || "someone")}
+                  {t("shame.waitingForTransfer").replace(
+                    "{name}",
+                    blueBrick?.holderName || "someone",
+                  )}
                 </p>
               )}
             </div>
@@ -458,9 +450,7 @@ export default function Home({ user, users, environment }: Props) {
             <div className="pt-2">
               <Badges88 />
             </div>
-            <p className="fine-print opacity-80 max-w-md">
-              {t("footer.bestViewed")}
-            </p>
+            <p className="fine-print opacity-80 max-w-md">{t("footer.bestViewed")}</p>
             <div className="pt-3">
               <ConstructionBadge />
             </div>

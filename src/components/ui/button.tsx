@@ -7,10 +7,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default:
-          "bevel bg-primary text-primary-foreground",
-        outline:
-          "bevel bg-card text-foreground hover:bg-muted",
+        default: "bevel bg-primary text-primary-foreground",
+        outline: "bevel bg-card text-foreground hover:bg-muted",
         ghost: "border border-transparent hover:bg-muted",
         heraldic:
           "bevel bg-gold text-background font-display text-lg hover:opacity-90 active:opacity-80",
@@ -30,16 +28,11 @@ const buttonVariants = cva(
 );
 
 export interface ButtonProps
-  extends ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {}
+  extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {}
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, ...props }, ref) => (
-    <button
-      className={cn(buttonVariants({ variant, size, className }))}
-      ref={ref}
-      {...props}
-    />
+    <button className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />
   ),
 );
 Button.displayName = "Button";

@@ -1,13 +1,7 @@
 import type { UserRole } from "@/api";
 
 export type InkName =
-  | "iron-gall"
-  | "red-ochre"
-  | "lapis"
-  | "verdigris"
-  | "oak-gall"
-  | "sepia"
-  | "graphite";
+  "iron-gall" | "red-ochre" | "lapis" | "verdigris" | "oak-gall" | "sepia" | "graphite";
 
 const KNIGHT_INKS: InkName[] = [
   "iron-gall",
@@ -56,8 +50,5 @@ export function relativeGlossAge(createdAt: number, now: number): GlossAge {
 }
 
 export function daysPast(createdAt: number, now: number): number {
-  return Math.max(
-    1,
-    Math.floor((startOfDayMs(now) - startOfDayMs(createdAt)) / 86_400_000),
-  );
+  return Math.max(1, Math.floor((startOfDayMs(now) - startOfDayMs(createdAt)) / 86_400_000));
 }

@@ -11,9 +11,7 @@ export default function NotFound() {
           height={225}
           className="mx-auto w-[110px] h-auto"
         />
-        <h1 className="text-3xl font-display text-gold">
-          {t("notFound.title")}
-        </h1>
+        <h1 className="text-3xl font-display text-gold">{t("notFound.title")}</h1>
         <p className="font-serif text-sm text-muted-foreground italic">
           {t("notFound.description")}
         </p>

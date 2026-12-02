@@ -1,6 +1,7 @@
 .opencode
 .env
 .env.preprod
+.preprod-slot
 
 # dependencies
 node_modules

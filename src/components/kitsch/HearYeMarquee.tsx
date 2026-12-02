@@ -8,10 +8,7 @@ interface Props {
 
 function HornHerald({ mirrored }: { mirrored?: boolean }) {
   return (
-    <span
-      aria-hidden="true"
-      className={mirrored ? "-scale-x-100" : undefined}
-    >
+    <span aria-hidden="true" className={mirrored ? "-scale-x-100" : undefined}>
       <img
         src="/gifs/horn-herald.gif"
         alt=""
@@ -37,13 +34,10 @@ export default function HearYeMarquee({ transfers, loading }: Props) {
   if (loading) {
     message = t("loading");
   } else if (latest) {
-    const brickName =
-      latest.color === "red" ? t("honor.name") : t("shame.name");
+    const brickName = latest.color === "red" ? t("honor.name") : t("shame.name");
     message =
       latest.fromName == null
-        ? t("marquee.forged")
-            .replace("{brick}", brickName)
-            .replace("{to}", latest.toName)
+        ? t("marquee.forged").replace("{brick}", brickName).replace("{to}", latest.toName)
         : t("marquee.template")
             .replace("{brick}", brickName)
             .replace("{from}", latest.fromName)

@@ -1,9 +1,11 @@
 # =============================================================================
 # Stage 1: Build the SPA + bundle the server.
 # =============================================================================
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 
-RUN corepack enable
+# corepack was removed from Node 25+ — install pnpm directly (pinned to the
+# packageManager version in package.json).
+RUN npm install -g pnpm@10.18.0
 RUN apk add --no-cache build-base python3 && ln -sf python3 /usr/bin/python
 
 WORKDIR /app
@@ -18,9 +20,11 @@ RUN pnpm build
 # =============================================================================
 # Stage 2: Production.
 # =============================================================================
-FROM node:24-alpine AS production
+FROM node:26-alpine AS production
 
-RUN corepack enable
+# corepack was removed from Node 25+ — install pnpm directly (pinned to the
+# packageManager version in package.json).
+RUN npm install -g pnpm@10.18.0
 RUN apk add --no-cache build-base python3 && ln -sf python3 /usr/bin/python && npm install -g node-gyp
 
 WORKDIR /app
@@ -44,5 +48,8 @@ ENV PORT=5000
 
 USER node
 EXPOSE 5000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||5000)+'/api/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
 
 CMD ["node", "dist/server.mjs"]

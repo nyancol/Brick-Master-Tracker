@@ -7,8 +7,7 @@ import logger from "./logger.js";
 // is configured in Pocket ID under Administration → APIs (e.g.
 // `https://brique.example.com/api` or `api.brique.example.com`).
 // It cannot be changed later in Pocket ID, so configure it via env.
-export const API_RESOURCE =
-  process.env.OIDC_API_RESOURCE ?? process.env.API_RESOURCE ?? "";
+export const API_RESOURCE = process.env.OIDC_API_RESOURCE ?? process.env.API_RESOURCE ?? "";
 
 // Permission keys defined on the Pocket ID API.
 // `read:bricks` grants read-only service access (GETs). `write:bricks` is

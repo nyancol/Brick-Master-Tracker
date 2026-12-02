@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+brick-tracker-data/
+data/
+.opencode/
+.firecrawl/
+openspec/
+pnpm-lock.yaml
+*.db*

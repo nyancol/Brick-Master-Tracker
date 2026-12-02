@@ -157,10 +157,7 @@ export async function deleteStagingImage(id: number): Promise<void> {
   await fetchJson(`/api/uploads/staging/${id}`, { method: "DELETE" });
 }
 
-export async function uploadTransferImage(
-  transferId: number,
-  file: File,
-): Promise<TransferImage> {
+export async function uploadTransferImage(transferId: number, file: File): Promise<TransferImage> {
   const form = new FormData();
   form.append("file", file);
   return fetchJson<TransferImage>(`/api/transfers/${transferId}/images`, {
@@ -169,25 +166,17 @@ export async function uploadTransferImage(
   });
 }
 
-export async function deleteTransferImage(
-  transferId: number,
-  imageId: number,
-): Promise<void> {
+export async function deleteTransferImage(transferId: number, imageId: number): Promise<void> {
   await fetchJson(`/api/transfers/${transferId}/images/${imageId}`, {
     method: "DELETE",
   });
 }
 
-export async function fetchTransferComments(
-  transferId: number,
-): Promise<TransferComment[]> {
+export async function fetchTransferComments(transferId: number): Promise<TransferComment[]> {
   return fetchJson<TransferComment[]>(`/api/transfers/${transferId}/comments`);
 }
 
-export async function addGloss(
-  transferId: number,
-  body: string,
-): Promise<TransferComment> {
+export async function addGloss(transferId: number, body: string): Promise<TransferComment> {
   return fetchJson<TransferComment>(`/api/transfers/${transferId}/comments`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -215,10 +204,7 @@ export async function blotComment(
   );
 }
 
-export async function chiselComment(
-  transferId: number,
-  commentId: number,
-): Promise<void> {
+export async function chiselComment(transferId: number, commentId: number): Promise<void> {
   await fetchJson(`/api/transfers/${transferId}/comments/${commentId}`, {
     method: "DELETE",
   });

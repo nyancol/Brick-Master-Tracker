@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Comic+Neue:wght@400;700&family=Cutive+Mono&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Comic+Neue:wght@400;700&family=Cutive+Mono&display=swap");
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -42,11 +42,11 @@
   --color-honor: hsl(var(--honor));
   --color-shame: hsl(var(--shame));
 
-  --font-sans: 'Times New Roman', Times, serif;
-  --font-serif: 'Times New Roman', Times, serif;
-  --font-mono: 'Cutive Mono', monospace;
-  --font-display: 'UnifrakturMaguntia', 'Times New Roman', serif;
-  --font-comic: 'Comic Sans MS', 'Comic Neue', 'Comic Sans', cursive;
+  --font-sans: "Times New Roman", Times, serif;
+  --font-serif: "Times New Roman", Times, serif;
+  --font-mono: "Cutive Mono", monospace;
+  --font-display: "UnifrakturMaguntia", "Times New Roman", serif;
+  --font-comic: "Comic Sans MS", "Comic Neue", "Comic Sans", cursive;
 
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
@@ -86,7 +86,8 @@
 }
 
 @keyframes gold-pulse {
-  0%, 100% {
+  0%,
+  100% {
     box-shadow: 0 0 0 2px hsla(46, 65%, 45%, 0.4);
   }
   50% {
@@ -130,8 +131,8 @@
   --honor: 0 62% 34%;
   --shame: 220 38% 30%;
 
-  --app-font-sans: 'Times New Roman', Times, serif;
-  --app-font-mono: 'Cutive Mono', monospace;
+  --app-font-sans: "Times New Roman", Times, serif;
+  --app-font-mono: "Cutive Mono", monospace;
   --radius: 0.125rem;
 
   --bevel-light: #d4cabb;
@@ -174,8 +175,8 @@
   --honor: 5 70% 52%;
   --shame: 210 40% 60%;
 
-  --app-font-sans: 'Times New Roman', Times, serif;
-  --app-font-mono: 'Cutive Mono', monospace;
+  --app-font-sans: "Times New Roman", Times, serif;
+  --app-font-mono: "Cutive Mono", monospace;
   --radius: 0.125rem;
 
   --bevel-light: #5a5347;
@@ -193,49 +194,64 @@
   }
 
   :root body {
-    background: hsl(35 14% 42%) url('/gifs/stone-tile.jpg') repeat fixed;
+    background: hsl(35 14% 42%) url("/gifs/stone-tile.jpg") repeat fixed;
   }
 
   :root.dark body {
-    background: hsl(240 30% 5%) url('/gifs/dungeon-tile.png') repeat fixed;
+    background: hsl(240 30% 5%) url("/gifs/dungeon-tile.png") repeat fixed;
   }
 }
 
 /* ---- Tiles (also usable as classes) ---- */
 .tile-stone {
-  background: hsl(35 14% 42%) url('/gifs/stone-tile.jpg') repeat fixed;
+  background: hsl(35 14% 42%) url("/gifs/stone-tile.jpg") repeat fixed;
 }
 .tile-dungeon {
-  background: hsl(240 30% 5%) url('/gifs/dungeon-tile.png') repeat fixed;
+  background: hsl(240 30% 5%) url("/gifs/dungeon-tile.png") repeat fixed;
 }
 
 /* ---- Win98 bevel chrome, recast as carved stone ---- */
 .bevel {
   border: 2px solid;
-  border-color: var(--bevel-light, #d4cabb) var(--bevel-dark, #464036)
-    var(--bevel-dark, #464036) var(--bevel-light, #d4cabb);
+  border-color: var(--bevel-light, #d4cabb) var(--bevel-dark, #464036) var(--bevel-dark, #464036)
+    var(--bevel-light, #d4cabb);
 }
 .bevel-in {
   border: 2px solid;
-  border-color: var(--bevel-dark, #464036) var(--bevel-light, #d4cabb)
-    var(--bevel-light, #d4cabb) var(--bevel-dark, #464036);
+  border-color: var(--bevel-dark, #464036) var(--bevel-light, #d4cabb) var(--bevel-light, #d4cabb)
+    var(--bevel-dark, #464036);
 }
 button.bevel:active,
 a.bevel:active {
-  border-color: var(--bevel-dark, #464036) var(--bevel-light, #d4cabb)
-    var(--bevel-light, #d4cabb) var(--bevel-dark, #464036);
+  border-color: var(--bevel-dark, #464036) var(--bevel-light, #d4cabb) var(--bevel-light, #d4cabb)
+    var(--bevel-dark, #464036);
   transform: translate(1px, 1px);
 }
 
 /* ---- Win98 window chrome (brick windows + dialogs) ---- */
 @keyframes window-shake {
-  0%, 100% { transform: translateX(0); }
-  15% { transform: translateX(-4px) rotate(-0.4deg); }
-  30% { transform: translateX(4px) rotate(0.4deg); }
-  45% { transform: translateX(-3px) rotate(-0.3deg); }
-  60% { transform: translateX(3px) rotate(0.3deg); }
-  75% { transform: translateX(-2px); }
-  90% { transform: translateX(2px); }
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  15% {
+    transform: translateX(-4px) rotate(-0.4deg);
+  }
+  30% {
+    transform: translateX(4px) rotate(0.4deg);
+  }
+  45% {
+    transform: translateX(-3px) rotate(-0.3deg);
+  }
+  60% {
+    transform: translateX(3px) rotate(0.3deg);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+  90% {
+    transform: translateX(2px);
+  }
 }
 .window-shaking {
   animation: window-shake 0.3s ease-in-out;
@@ -258,9 +274,10 @@ a.bevel:active {
 /* ---- Win98 group box (etched fieldset) ---- */
 .group-box {
   border: 1px solid;
-  border-color: var(--bevel-dark, #464036) var(--bevel-light, #d4cabb)
-    var(--bevel-light, #d4cabb) var(--bevel-dark, #464036);
-  box-shadow: inset 1px 1px 0 0 var(--bevel-light, #d4cabb),
+  border-color: var(--bevel-dark, #464036) var(--bevel-light, #d4cabb) var(--bevel-light, #d4cabb)
+    var(--bevel-dark, #464036);
+  box-shadow:
+    inset 1px 1px 0 0 var(--bevel-light, #d4cabb),
     inset -1px -1px 0 0 var(--bevel-dark, #464036);
 }
 .group-box > legend {
@@ -292,8 +309,12 @@ a.bevel:active {
 
 /* ---- Hear Ye! marquee ---- */
 @keyframes kitsch-marquee {
-  from { transform: translateX(100%); }
-  to { transform: translateX(-100%); }
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(-100%);
+  }
 }
 .kitsch-marquee {
   overflow: hidden;
@@ -329,7 +350,7 @@ a.bevel:active {
 
 /* ---- Illuminated drop cap ---- */
 .dropcap::first-letter {
-  font-family: 'UnifrakturMaguntia', 'Times New Roman', serif;
+  font-family: "UnifrakturMaguntia", "Times New Roman", serif;
   float: left;
   font-size: 3.1em;
   line-height: 0.78;
@@ -345,7 +366,7 @@ a.bevel:active {
   padding: 2px;
 }
 .odometer-cell {
-  font-family: 'Cutive Mono', monospace;
+  font-family: "Cutive Mono", monospace;
   font-weight: 700;
   font-size: 0.95rem;
   line-height: 1.4;
@@ -362,8 +383,13 @@ a.bevel:active {
   border: 1px solid rgba(0, 0, 0, 0.55);
   background: linear-gradient(
     90deg,
-    #ff0000 0%, #ff9900 18%, #ffff00 36%,
-    #33cc33 54%, #3399ff 72%, #6633cc 88%, #cc33cc 100%
+    #ff0000 0%,
+    #ff9900 18%,
+    #ffff00 36%,
+    #33cc33 54%,
+    #3399ff 72%,
+    #6633cc 88%,
+    #cc33cc 100%
   );
 }
 
@@ -395,27 +421,55 @@ a.bevel:active {
 
 /* ---- Comic fine print ---- */
 .fine-print {
-  font-family: 'Comic Sans MS', 'Comic Neue', 'Comic Sans', cursive;
+  font-family: "Comic Sans MS", "Comic Neue", "Comic Sans", cursive;
   font-size: 0.72rem;
 }
 
 /* ---- Marginalia: medieval ink palette (Day on parchment) ---- */
-.ink-iron-gall { color: #3b2f2f; }
-.ink-red-ochre { color: #8c3a2b; }
-.ink-lapis { color: #2a3d8f; }
-.ink-verdigris { color: #2e6e5e; }
-.ink-oak-gall { color: #2f2a30; }
-.ink-sepia { color: #6b4f2a; }
-.ink-graphite { color: #4a4a4a; }
+.ink-iron-gall {
+  color: #3b2f2f;
+}
+.ink-red-ochre {
+  color: #8c3a2b;
+}
+.ink-lapis {
+  color: #2a3d8f;
+}
+.ink-verdigris {
+  color: #2e6e5e;
+}
+.ink-oak-gall {
+  color: #2f2a30;
+}
+.ink-sepia {
+  color: #6b4f2a;
+}
+.ink-graphite {
+  color: #4a4a4a;
+}
 
 /* ---- Marginalia: inks in Ye Dungeon (raised for starfield cards) ---- */
-.dark .ink-iron-gall { color: #cfa98a; }
-.dark .ink-red-ochre { color: #e08a6d; }
-.dark .ink-lapis { color: #93a7ea; }
-.dark .ink-verdigris { color: #82c6ae; }
-.dark .ink-oak-gall { color: #b8b1c9; }
-.dark .ink-sepia { color: #d3b487; }
-.dark .ink-graphite { color: #9a9a9a; }
+.dark .ink-iron-gall {
+  color: #cfa98a;
+}
+.dark .ink-red-ochre {
+  color: #e08a6d;
+}
+.dark .ink-lapis {
+  color: #93a7ea;
+}
+.dark .ink-verdigris {
+  color: #82c6ae;
+}
+.dark .ink-oak-gall {
+  color: #b8b1c9;
+}
+.dark .ink-sepia {
+  color: #d3b487;
+}
+.dark .ink-graphite {
+  color: #9a9a9a;
+}
 
 /* ---- Marginalia: blotted gloss (struck, barely legible) ---- */
 .gloss-blotted {
@@ -440,7 +494,8 @@ a.bevel:active {
   line-height: 1;
   color: rgba(0, 0, 0, 0.75);
   border: 1px solid rgba(0, 0, 0, 0.4);
-  box-shadow: inset -1px -2px 3px rgba(0, 0, 0, 0.35),
+  box-shadow:
+    inset -1px -2px 3px rgba(0, 0, 0, 0.35),
     inset 1px 1px 2px rgba(255, 255, 255, 0.3);
 }
 .wax-seal--knight {
@@ -453,9 +508,15 @@ a.bevel:active {
 
 /* ---- Marginalia: huzzah micro-pop ---- */
 @keyframes huzzah-pop {
-  0% { transform: scale(1); }
-  40% { transform: scale(1.35) rotate(6deg); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35) rotate(6deg);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 .huzzah-pop {
   animation: huzzah-pop 0.35s ease-out;

@@ -148,16 +148,15 @@ if (columnExists("brick_state", "holder")) {
     WHERE to_holder IS NOT NULL;
   `);
 
-  const rows = sqlite
-    .prepare("SELECT color, holder FROM brick_state")
-    .all() as Array<{ color: string; holder: string }>;
+  const rows = sqlite.prepare("SELECT color, holder FROM brick_state").all() as Array<{
+    color: string;
+    holder: string;
+  }>;
   for (const r of rows) {
-    const user = sqlite
-      .prepare("SELECT id FROM users WHERE display_name = ?")
-      .get(r.holder) as { id: number };
-    sqlite
-      .prepare("UPDATE brick_state SET holder_id = ? WHERE color = ?")
-      .run(user.id, r.color);
+    const user = sqlite.prepare("SELECT id FROM users WHERE display_name = ?").get(r.holder) as {
+      id: number;
+    };
+    sqlite.prepare("UPDATE brick_state SET holder_id = ? WHERE color = ?").run(user.id, r.color);
   }
 
   logger.info("Migrated brick_state.holder → holder_id");
@@ -200,9 +199,9 @@ if (columnExists("transfer_history", "from_holder")) {
 // Drop legacy TEXT columns if they still exist (after data migration)
 const keepColumns = ["color", "holder_id", "updated_at"];
 if (columnExists("brick_state", "holder")) {
-  const existing = (
-    sqlite.pragma("table_info(brick_state)") as Array<{ name: string }>
-  ).map((c) => c.name);
+  const existing = (sqlite.pragma("table_info(brick_state)") as Array<{ name: string }>).map(
+    (c) => c.name,
+  );
   const toKeep = existing.filter((c) => keepColumns.includes(c));
   const remaining = ["color", "holder_id", "updated_at"];
 
@@ -229,9 +228,9 @@ const keepTransferColumns = [
   "transferred_at",
 ];
 if (columnExists("transfer_history", "from_holder")) {
-  const existing = (
-    sqlite.pragma("table_info(transfer_history)") as Array<{ name: string }>
-  ).map((c) => c.name);
+  const existing = (sqlite.pragma("table_info(transfer_history)") as Array<{ name: string }>).map(
+    (c) => c.name,
+  );
   for (const col of existing) {
     if (!keepTransferColumns.includes(col)) {
       try {
@@ -319,9 +318,11 @@ export function ensureGenesisRow(
     .run(color, toId, toId, transferredAt);
   const transferId = Number(result.lastInsertRowid);
 
-  sqlite.prepare(
-    "INSERT INTO transfer_story (transfer_id, description, edited_by, edited_at, created_at) VALUES (?, ?, NULL, ?, ?)",
-  ).run(transferId, GENESIS_STORIES[color] ?? "", GENESIS_MS, GENESIS_MS);
+  sqlite
+    .prepare(
+      "INSERT INTO transfer_story (transfer_id, description, edited_by, edited_at, created_at) VALUES (?, ?, NULL, ?, ?)",
+    )
+    .run(transferId, GENESIS_STORIES[color] ?? "", GENESIS_MS, GENESIS_MS);
 }
 
 const GENESIS_COLORS = ["red", "blue"] as const;
@@ -347,9 +348,8 @@ for (const color of GENESIS_COLORS) {
     continue;
   }
 
-  const state = sqlite
-    .prepare("SELECT holder_id FROM brick_state WHERE color = ?")
-    .get(color) as { holder_id: number | null } | undefined;
+  const state = sqlite.prepare("SELECT holder_id FROM brick_state WHERE color = ?").get(color) as
+    { holder_id: number | null } | undefined;
   if (state?.holder_id) {
     ensureGenesisRow(color, state.holder_id);
     logger.info(`Backfilled genesis row for ${color} brick (holder fallback)`);

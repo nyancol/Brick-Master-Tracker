@@ -54,12 +54,7 @@ export default function WindowFrame({
       className={cn("bevel bg-muted p-1.5", shaking && "window-shaking", className)}
       onAnimationEnd={() => setShaking(false)}
     >
-      <div
-        className={cn(
-          "bevel-in mb-1.5 flex items-center gap-2 px-2 py-1",
-          titleBarClassName,
-        )}
-      >
+      <div className={cn("bevel-in mb-1.5 flex items-center gap-2 px-2 py-1", titleBarClassName)}>
         {icon && (
           <img
             src={icon.src}
@@ -70,20 +65,12 @@ export default function WindowFrame({
           />
         )}
         <span
-          className={cn(
-            "min-w-0 truncate font-display text-lg leading-none",
-            titleTextClassName,
-          )}
+          className={cn("min-w-0 truncate font-display text-lg leading-none", titleTextClassName)}
         >
           {title}
         </span>
         {suffix && <span className="ml-auto shrink-0 pl-2">{suffix}</span>}
-        <div
-          className={cn(
-            "flex shrink-0 items-center gap-1",
-            !suffix && "ml-auto",
-          )}
-        >
+        <div className={cn("flex shrink-0 items-center gap-1", !suffix && "ml-auto")}>
           <button
             type="button"
             tabIndex={-1}
