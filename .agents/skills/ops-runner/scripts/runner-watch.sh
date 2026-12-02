@@ -15,11 +15,12 @@ if ! command -v docker >/dev/null 2>&1; then cerr "docker not found"; fi
 if ! command -v gh >/dev/null 2>&1; then cerr "gh not found"; fi
 if [ "$CHECK_ERR" -ne 0 ]; then say "---"; say "runner UNKNOWN (check errored, not a red)"; exit 2; fi
 
-# 1. Runner container alive?
-if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "github-runner"; then
-  pass "github-runner container running"
+# 1. This repo's runner container alive? (One runner per repo:
+#    github-runner-places, github-runner-secret-santa, github-runner-brick.)
+if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "github-runner-brick"; then
+  pass "github-runner-brick container running"
 else
-  fail "github-runner container not running (docker ps)"
+  fail "github-runner-brick container not running (docker ps)"
 fi
 
 # 2. Preview queue: every open `preview` PR needs a run in the last 15 min
