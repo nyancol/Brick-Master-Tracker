@@ -61,12 +61,23 @@ function buildTransport(): pino.TransportSingleOptions | pino.TransportMultiOpti
 
 const transport = buildTransport();
 
-const logger = pino(
-  {
+function buildLogger(): pino.Logger {
+  const options = {
     level,
     serializers: { err: pino.stdSerializers.err },
-  },
-  transport ? pino.transport(transport) : undefined,
-);
+  };
+  if (!transport) return pino(options);
+  try {
+    return pino(options, pino.transport(transport));
+  } catch (err) {
+    // Vite SSR (pnpm/mise dev) runs modules in-process and cannot spawn
+    // pino worker transports — fall back to plain stdout logging so the dev
+    // server still boots. Production/built servers are unaffected.
+    console.warn(`pino transport unavailable, falling back to stdout logging: ${err}`);
+    return pino(options);
+  }
+}
+
+const logger = buildLogger();
 
 export default logger;

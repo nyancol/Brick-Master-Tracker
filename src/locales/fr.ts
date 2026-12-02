@@ -133,6 +133,8 @@ const fr: Widen<typeof en> = {
   },
   login: {
     signIn: "Entrer dans le donjon",
+    devNamePlaceholder: "nom-dev",
+    devLoginFailed: "Connexion dev impossible — 1 à 32 lettres, chiffres, - ou _.",
   },
   notFound: {
     title: "Halte ! Qui va là ?",

@@ -1,5 +1,6 @@
 .opencode
 .env
+.env.dev
 .env.preprod
 .preprod-slot
 

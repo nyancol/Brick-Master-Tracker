@@ -12,10 +12,10 @@ const issuerUrl = process.env.OIDC_ISSUER;
 const clientId = process.env.OIDC_CLIENT_ID;
 const clientSecret = process.env.OIDC_CLIENT_SECRET;
 
-// OIDC group names used to derive user roles. Must match the group names in
-// the provider exactly (accents included). Unrecognized/missing groups → visitor.
-const KNIGHT_GROUP = process.env.OIDC_GROUP_KNIGHTS ?? "Les Chevaliers de l'Amitié";
-const VISITOR_GROUP = process.env.OIDC_GROUP_VISITORS ?? "Les Visiteurs";
+// OIDC group name used to derive the knight role. Must match the group name in
+// the provider exactly. Membership yields `knight`; anything else (missing or
+// unrecognized groups) yields `visitor` (secure default).
+const KNIGHT_GROUP = process.env.OIDC_GROUP_KNIGHTS ?? "chovaliers";
 // Optional OIDC group granting the technical/service role (machine users that
 // act via API tokens with read:bricks / write:bricks scopes). Unset by default.
 const SERVICE_GROUP = process.env.OIDC_GROUP_SERVICE ?? "";
@@ -154,10 +154,10 @@ export async function handleCallback(currentUrl: URL, stored: StoredParams): Pro
     ? rawGroups.filter((g): g is string => typeof g === "string")
     : [];
   const role = deriveRoleFromGroups(groups, sub);
-  if (role === "visitor" && !groups.includes(VISITOR_GROUP)) {
+  if (role === "visitor") {
     logger.warn(
       { email, sub, groups },
-      "No recognized OIDC group for user — defaulting to visitor",
+      "No knight group membership for user — defaulting to visitor",
     );
   }
 
@@ -297,40 +297,53 @@ export interface DevTestUser {
   role: UserRole;
 }
 
-export const DEV_TEST_USERS: DevTestUser[] = [
-  {
-    sub: "dev:yann",
-    email: "yann@example.com",
-    displayName: "Yann",
-    username: "yann",
+// Dev identities follow the secret-santa pattern: no hardcoded user list.
+// Any name matching DEV_USER_NAME_RE signs in as `dev:<name>` (created on
+// demand as a knight), so the multi-user transfer flow stays testable without
+// OIDC. The only fixed names are the two seeded brick holders below.
+const DEV_USER_NAME_RE = /^[a-zA-Z0-9_-]{1,32}$/;
+const DEV_EMAIL_MAX = 254;
+
+export function isValidDevUserName(name: string): boolean {
+  return DEV_USER_NAME_RE.test(name);
+}
+
+function cleanDevEmail(value: unknown, fallbackName: string): string | null {
+  if (value === undefined) return `${fallbackName.toLowerCase()}@example.test`;
+  if (typeof value !== "string") return null;
+  const email = value.trim();
+  if (email.length < 3 || email.length > DEV_EMAIL_MAX || email.includes(" ")) return null;
+  const at = email.indexOf("@");
+  if (at <= 0 || at !== email.lastIndexOf("@") || at === email.length - 1) return null;
+  const domain = email.slice(at + 1);
+  if (!domain.includes(".") || domain.startsWith(".") || domain.endsWith(".")) return null;
+  return email;
+}
+
+/**
+ * Build the dev identity for an arbitrary name. Returns null when the name
+ * (or the optional explicit email) is invalid.
+ */
+export function buildDevTestUser(name: string, email?: unknown): DevTestUser | null {
+  const trimmed = name.trim();
+  if (!isValidDevUserName(trimmed)) return null;
+  const normalized = trimmed.toLowerCase();
+  const resolvedEmail = cleanDevEmail(email, normalized);
+  if (resolvedEmail === null) return null;
+  const displayName = normalized.charAt(0).toUpperCase() + normalized.slice(1);
+  return {
+    sub: `dev:${normalized}`,
+    email: resolvedEmail,
+    displayName,
+    username: normalized,
     avatarUrl: null,
     role: "knight",
-  },
-  {
-    sub: "dev:anselme",
-    email: "anselme@example.com",
-    displayName: "Anselme",
-    username: "anselme",
-    avatarUrl: null,
-    role: "knight",
-  },
-  {
-    sub: "dev:thomas",
-    email: "thomas@example.com",
-    displayName: "Thomas",
-    username: "thomas",
-    avatarUrl: null,
-    role: "knight",
-  },
-  {
-    sub: "dev:salma",
-    email: "salma@example.com",
-    displayName: "Salma",
-    username: "salma",
-    avatarUrl: null,
-    role: "visitor",
-  },
-];
+  };
+}
+
+// Canonical seeded holders: Alice starts with the red brick, Bob with the
+// blue brick. Their chronicles are empty apart from the genesis entries.
+const DEV_SEED_NAMES = ["alice", "bob"] as const;
 
 export function isDevLoginEnabled(): boolean {
   if (process.env.NODE_ENV === "production") return false;
@@ -338,10 +351,21 @@ export function isDevLoginEnabled(): boolean {
 }
 
 export function seedDevUsers(): void {
-  for (const user of DEV_TEST_USERS) {
-    upsertUser(user.sub, user.email, user.displayName, user.username, user.avatarUrl, user.role);
+  let count = 0;
+  for (const name of DEV_SEED_NAMES) {
+    const devUser = buildDevTestUser(name);
+    if (!devUser) continue;
+    upsertUser(
+      devUser.sub,
+      devUser.email,
+      devUser.displayName,
+      devUser.username,
+      devUser.avatarUrl,
+      devUser.role,
+    );
+    count++;
   }
-  logger.info(`Seeded ${DEV_TEST_USERS.length} dev test users`);
+  logger.info(`Seeded ${count} dev users (alice, bob)`);
 }
 
 export function bootstrapDevBricks(): void {
@@ -350,14 +374,12 @@ export function bootstrapDevBricks(): void {
   if (count.count > 0) return;
 
   const owners: Array<{ color: "red" | "blue"; username: string }> = [
-    { color: "red", username: "yann" },
-    { color: "blue", username: "thomas" },
+    { color: "red", username: "alice" },
+    { color: "blue", username: "bob" },
   ];
 
   for (const owner of owners) {
-    const devUser = DEV_TEST_USERS.find((u) => u.username === owner.username);
-    if (!devUser) continue;
-    const user = db.prepare("SELECT id FROM users WHERE sub = ?").get(devUser.sub) as
+    const user = db.prepare("SELECT id FROM users WHERE sub = ?").get(`dev:${owner.username}`) as
       { id: number } | undefined;
     if (!user) continue;
     db.prepare("INSERT INTO brick_state (color, holder_id, updated_at) VALUES (?, ?, ?)").run(
@@ -366,7 +388,7 @@ export function bootstrapDevBricks(): void {
       Date.now(),
     );
     ensureGenesisRow(owner.color, user.id);
-    logger.info({ color: owner.color, holder: devUser.displayName }, "Bootstrapped dev brick");
+    logger.info({ color: owner.color, holder: owner.username }, "Bootstrapped dev brick");
   }
 }
 
@@ -375,15 +397,18 @@ export function getDevTestUsers(): Array<{
   displayName: string;
   role: UserRole;
 }> {
-  return DEV_TEST_USERS.map((u) => ({
-    username: u.username,
-    displayName: u.displayName,
-    role: u.role,
+  // Reflect the database, not a hardcoded list: every `dev:` identity
+  // (seeded holders plus any name created through dev login) is offered.
+  const rows = db
+    .prepare(
+      "SELECT username, display_name, role FROM users WHERE sub LIKE 'dev:%' ORDER BY username",
+    )
+    .all() as Array<{ username: string; display_name: string; role: UserRole }>;
+  return rows.map((r) => ({
+    username: r.username,
+    displayName: r.display_name,
+    role: r.role,
   }));
-}
-
-export function findDevTestUser(username: string): DevTestUser | undefined {
-  return DEV_TEST_USERS.find((u) => u.username === username);
 }
 
 export interface AuthMeResponse {

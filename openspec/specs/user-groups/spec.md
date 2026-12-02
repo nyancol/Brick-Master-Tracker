@@ -8,7 +8,7 @@ Derive and persist a per-user role (`knight`, `visitor`, or `service`) from OIDC
 
 ### Requirement: User role derivation from OIDC groups
 
-The system SHALL derive a user role (`knight`, `visitor`, or `service`) from the OIDC `groups` claim at login: membership in the configured service group yields `service`, membership in the knights group yields `knight`, membership in the visitors group (or absence of any recognized group) yields `visitor`. A user whose subject is a reserved service subject (e.g. the default `santa-bot` client id) SHALL always resolve to `service` regardless of groups. Membership in both knights and visitors groups SHALL resolve to `knight`; membership in the service group takes precedence over both. The knights, visitors, and service group names SHALL be configurable via the `OIDC_GROUP_KNIGHTS`, `OIDC_GROUP_VISITORS`, and `OIDC_GROUP_SERVICE` environment variables, defaulting to `Les Chevaliers de l'Amitié` and `Les Visiteurs` respectively (`OIDC_GROUP_SERVICE` unset by default).
+The system SHALL derive a user role (`knight`, `visitor`, or `service`) from the OIDC `groups` claim at login: membership in the configured knights group yields `knight`; any other case (missing, empty, or unrecognized groups) yields `visitor` (secure default). A user whose subject is a reserved service subject (e.g. the default `santa-bot` client id) SHALL always resolve to `service` regardless of groups. The knights and service group names SHALL be configurable via the `OIDC_GROUP_KNIGHTS` and `OIDC_GROUP_SERVICE` environment variables, defaulting to `chovaliers` (`OIDC_GROUP_SERVICE` unset by default).
 
 #### Scenario: User in the knights group logs in
 - **WHEN** a user logs in via OIDC and their `groups` claim contains the configured knights group name
@@ -18,16 +18,12 @@ The system SHALL derive a user role (`knight`, `visitor`, or `service`) from the
 - **WHEN** a login or token subject matches a reserved service subject, or the `groups` claim contains the configured service group name
 - **THEN** the system SHALL store `role = 'service'` for that user
 
-#### Scenario: User in the visitors group logs in
-- **WHEN** a user logs in via OIDC and their `groups` claim contains the configured visitors group name but not the knights group
+#### Scenario: User without the knights group logs in
+- **WHEN** a user logs in via OIDC and their `groups` claim does not contain the configured knights group name
 - **THEN** the system SHALL store `role = 'visitor'` for that user
 
-#### Scenario: User in both groups logs in
-- **WHEN** a user logs in and their `groups` claim contains both configured group names
-- **THEN** the system SHALL store `role = 'knight'` (knight takes precedence)
-
 #### Scenario: Missing or unrecognized groups claim
-- **WHEN** a user logs in and the `groups` claim is absent, empty, or contains no configured group name
+- **WHEN** a user logs in and the `groups` claim is absent, empty, or contains no configured knights group name
 - **THEN** the system SHALL store `role = 'visitor'` (secure default)
 
 ### Requirement: Role persistence on users

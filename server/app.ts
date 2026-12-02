@@ -35,7 +35,7 @@ import {
   seedDevUsers,
   bootstrapDevBricks,
   getDevTestUsers,
-  findDevTestUser,
+  buildDevTestUser,
   upsertUser,
   ensureDefaultServiceUser,
 } from "./auth.js";
@@ -325,7 +325,12 @@ app.use(
     cookie: {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.APP_URL?.startsWith("https") === true,
+      // 'auto' sets the Secure attribute only when the request itself is
+      // secure (req.secure, honoring trust-proxy + X-Forwarded-Proto from
+      // Caddy). A static `secure: APP_URL.startsWith("https")` refuses to
+      // emit the cookie at all over direct-http access (e.g. preprod via
+      // http://localhost:5173), making every login silently not stick.
+      secure: "auto",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     },
   }),
@@ -380,6 +385,7 @@ const swaggerSpec = swaggerJsdoc({
       { name: "Health", description: "Health check endpoints" },
       { name: "Site", description: "Site-wide counters and statistics" },
       { name: "Authentication", description: "Login, logout, and session management" },
+      { name: "Users", description: "User directory lookup by id or sub" },
       { name: "Bricks", description: "Current brick state and holder info" },
       { name: "Transfers", description: "Transfer history, stories, and brick transfer actions" },
       { name: "Marginalia", description: "Glosses (comments) on chronicle entries" },
@@ -765,13 +771,18 @@ app.get("/auth/dev", (_req, res) => {
   res.json({ enabled: false, users: [] });
 });
 
-// POST /auth/dev/login — sign in as a dev test user (no OIDC)
+// POST /auth/dev/login — sign in as a dev identity (no OIDC)
+//
+// Secret-santa pattern: no hardcoded user list — any name matching
+// [a-zA-Z0-9_-]{1,32} signs in as `dev:<name>` (created on demand as a
+// knight), with an optional explicit email. The seeded holders (alice, bob)
+// are simply the two `dev:` rows created at startup.
 /**
  * @openapi
  * /auth/dev/login:
  *   post:
  *     tags: [Authentication]
- *     summary: Sign in as a dev test user (development only)
+ *     summary: Sign in as a dev identity (development only)
  *     operationId: authDevLogin
  *     requestBody:
  *       required: true
@@ -783,7 +794,10 @@ app.get("/auth/dev", (_req, res) => {
  *             properties:
  *               username:
  *                 type: string
- *                 description: One of the available dev test users
+ *                 description: Dev identity name ([a-zA-Z0-9_-]{1,32}); signed in as dev:<name>
+ *               email:
+ *                 type: string
+ *                 description: Optional explicit email address (defaults to <name>@example.test)
  *     responses:
  *       200:
  *         description: Logged in successfully
@@ -798,8 +812,14 @@ app.get("/auth/dev", (_req, res) => {
  *                   type: array
  *                   items:
  *                     $ref: "#/components/schemas/User"
+ *       400:
+ *         description: Invalid dev identity name or email
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/Error"
  *       404:
- *         description: Dev login not available or unknown user
+ *         description: Dev login not available
  *         content:
  *           application/json:
  *             schema:
@@ -811,10 +831,15 @@ app.post("/auth/dev/login", (req, res) => {
     return;
   }
 
-  const username = typeof req.body?.username === "string" ? req.body.username : "";
-  const devUser = findDevTestUser(username);
+  const rawName =
+    typeof req.body?.username === "string"
+      ? req.body.username
+      : typeof req.body?.user === "string"
+        ? req.body.user
+        : "";
+  const devUser = buildDevTestUser(rawName, req.body?.email);
   if (!devUser) {
-    res.status(404).json({ error: "Unknown dev test user" });
+    res.status(400).json({ error: "Invalid dev identity name or email" });
     return;
   }
 
@@ -825,6 +850,10 @@ app.post("/auth/dev/login", (req, res) => {
     devUser.username,
     devUser.avatarUrl,
     devUser.role,
+  );
+  req.log.warn(
+    { sub: devUser.sub, userId: user.id },
+    "DEV_LOGIN used — test identity only, never enable in production",
   );
   req.session.user = { id: user.id, email: user.email };
   req.session.save((err) => {
@@ -837,6 +866,101 @@ app.post("/auth/dev/login", (req, res) => {
     countLogin("dev", "success");
     res.json(getAuthMe(user.id));
   });
+});
+
+// GET /users/:identifier — user details by id or sub (read scope)
+/**
+ * @openapi
+ * /users/{identifier}:
+ *   get:
+ *     tags: [Users]
+ *     summary: Get user details by id or sub
+ *     operationId: getUserByIdentifier
+ *     description: >
+ *       Returns the full user record for a numeric user id (e.g. `7`) or an
+ *       OIDC/dev subject (e.g. `dev:alice`, URL-encoded when it contains
+ *       reserved characters). Intended for front-facing systems acting with
+ *       a Bearer API token; session users may also call it.
+ *     security:
+ *       - cookieAuth: []
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: identifier
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Numeric user id or user sub
+ *     responses:
+ *       200:
+ *         description: User details
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/User"
+ *       401:
+ *         description: Not authenticated
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/Error"
+ *       403:
+ *         description: Missing required scope
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/Error"
+ *       404:
+ *         description: User not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/Error"
+ */
+app.get("/users/:identifier", requireReadApi, (req, res) => {
+  try {
+    const identifier = req.params.identifier as string;
+    type UserRow = {
+      id: number;
+      sub: string;
+      email: string;
+      display_name: string;
+      username: string;
+      role: "knight" | "visitor" | "service";
+      avatar_url: string | null;
+      created_at: number;
+    };
+    const byId = db.prepare(
+      "SELECT id, sub, email, display_name, username, role, avatar_url, created_at FROM users WHERE id = ?",
+    );
+    const bySub = db.prepare(
+      "SELECT id, sub, email, display_name, username, role, avatar_url, created_at FROM users WHERE sub = ?",
+    );
+    let row: UserRow | undefined;
+    if (/^\d+$/.test(identifier)) {
+      row = byId.get(Number(identifier)) as UserRow | undefined;
+      row ??= bySub.get(identifier) as UserRow | undefined;
+    } else {
+      row = bySub.get(identifier) as UserRow | undefined;
+    }
+    if (!row) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+    res.json({
+      id: row.id,
+      sub: row.sub,
+      email: row.email,
+      displayName: row.display_name,
+      username: row.username,
+      role: row.role,
+      avatarUrl: row.avatar_url,
+      createdAt: row.created_at,
+    });
+  } catch (err) {
+    req.log.error({ err }, "GET /users/:identifier failed");
+    res.status(500).json({ error: "Internal server error" });
+  }
 });
 
 // GET /bricks

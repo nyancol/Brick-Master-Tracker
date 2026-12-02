@@ -16,6 +16,7 @@
  * - dist/server.mjs    — the application entry point.
  */
 import { build } from "esbuild";
+import { copyFile } from "node:fs/promises";
 
 const common = {
   bundle: true,
@@ -50,3 +51,9 @@ await build({
   },
   external: ["./logger.js"],
 });
+
+// swagger-jsdoc extracts route docs from JSDoc annotations in server/app.ts
+// at runtime (`apis` resolves to dist/app.ts via import.meta.url). esbuild
+// strips comments from the bundle, so ship the source file alongside it —
+// without this, built deployments serve an OpenAPI document with zero paths.
+await copyFile("server/app.ts", "dist/app.ts");
