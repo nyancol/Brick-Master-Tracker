@@ -126,6 +126,8 @@ const en = {
   },
   login: {
     signIn: "Enter þe Keep",
+    devNamePlaceholder: "dev-name",
+    devLoginFailed: "Dev sign-in failed — use 1–32 letters, digits, - or _.",
   },
   notFound: {
     title: "Halt! Who goes there?",

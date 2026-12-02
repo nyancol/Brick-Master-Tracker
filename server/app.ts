@@ -35,7 +35,7 @@ import {
   seedDevUsers,
   bootstrapDevBricks,
   getDevTestUsers,
-  findDevTestUser,
+  buildDevTestUser,
   upsertUser,
   ensureDefaultServiceUser,
 } from "./auth.js";
@@ -765,13 +765,18 @@ app.get("/auth/dev", (_req, res) => {
   res.json({ enabled: false, users: [] });
 });
 
-// POST /auth/dev/login — sign in as a dev test user (no OIDC)
+// POST /auth/dev/login — sign in as a dev identity (no OIDC)
+//
+// Secret-santa pattern: no hardcoded user list — any name matching
+// [a-zA-Z0-9_-]{1,32} signs in as `dev:<name>` (created on demand as a
+// knight), with an optional explicit email. The seeded holders (alice, bob)
+// are simply the two `dev:` rows created at startup.
 /**
  * @openapi
  * /auth/dev/login:
  *   post:
  *     tags: [Authentication]
- *     summary: Sign in as a dev test user (development only)
+ *     summary: Sign in as a dev identity (development only)
  *     operationId: authDevLogin
  *     requestBody:
  *       required: true
@@ -783,7 +788,10 @@ app.get("/auth/dev", (_req, res) => {
  *             properties:
  *               username:
  *                 type: string
- *                 description: One of the available dev test users
+ *                 description: Dev identity name ([a-zA-Z0-9_-]{1,32}); signed in as dev:<name>
+ *               email:
+ *                 type: string
+ *                 description: Optional explicit email address (defaults to <name>@example.test)
  *     responses:
  *       200:
  *         description: Logged in successfully
@@ -798,8 +806,14 @@ app.get("/auth/dev", (_req, res) => {
  *                   type: array
  *                   items:
  *                     $ref: "#/components/schemas/User"
+ *       400:
+ *         description: Invalid dev identity name or email
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/Error"
  *       404:
- *         description: Dev login not available or unknown user
+ *         description: Dev login not available
  *         content:
  *           application/json:
  *             schema:
@@ -811,10 +825,15 @@ app.post("/auth/dev/login", (req, res) => {
     return;
   }
 
-  const username = typeof req.body?.username === "string" ? req.body.username : "";
-  const devUser = findDevTestUser(username);
+  const rawName =
+    typeof req.body?.username === "string"
+      ? req.body.username
+      : typeof req.body?.user === "string"
+        ? req.body.user
+        : "";
+  const devUser = buildDevTestUser(rawName, req.body?.email);
   if (!devUser) {
-    res.status(404).json({ error: "Unknown dev test user" });
+    res.status(400).json({ error: "Invalid dev identity name or email" });
     return;
   }
 
@@ -825,6 +844,10 @@ app.post("/auth/dev/login", (req, res) => {
     devUser.username,
     devUser.avatarUrl,
     devUser.role,
+  );
+  req.log.warn(
+    { sub: devUser.sub, userId: user.id },
+    "DEV_LOGIN used — test identity only, never enable in production",
   );
   req.session.user = { id: user.id, email: user.email };
   req.session.save((err) => {

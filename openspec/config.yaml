@@ -21,7 +21,7 @@ context: |
      contains that string — the pattern matches the invoking shell and kills your own session (tool
      hangs until timeout). Use `fuser -k 3199/tcp`, or a character-class pattern (`pkill -f "[s]erver.mjs"`).
   2. Auth: dev test-user login is enabled by default.
-     POST /api/auth/dev/login {"username":"yann"|"anselme"|"thomas"} → capture connect.sid cookie → addCookies in browser.
+     POST /api/auth/dev/login {"username":"alice"|"bob"|"<any-dev-name>"} → capture connect.sid cookie → addCookies in browser.
   3. Browser automation: playwright-core is NOT a repo dependency — install a scratch copy under /tmp/opencode
      (npm i playwright-core). Stock Firefox ESR will NOT work (no juggler); use `npx playwright-core install firefox`
      for the patched build (cached in ~/.cache/ms-playwright).
@@ -46,7 +46,7 @@ context: |
      directly. Keep such modules free of runtime imports (no React, no module-level i18n/localStorage)
      to preserve this — pass lang/locale in as parameters instead.
   9. Crafting SQLite fixtures by hand (scenario testing, migrations): write INTEGER ms epochs in UTC
-     (python time.mktime is LOCAL — causes off-by-hours date artifacts); use subs dev:yann|dev:anselme|dev:thomas
+     (python time.mktime is LOCAL — causes off-by-hours date artifacts); use subs dev:alice|dev:bob
      so seedDevUsers upserts keep your crafted ids; include same-timestamp tie rows when anything derives
      order or "latest" from transferred_at (SQL/JS tie order is unspecified).
 

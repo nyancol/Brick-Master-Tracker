@@ -90,11 +90,11 @@ export async function fetchDevLoginConfig(): Promise<DevLoginInfo> {
   return fetchJson<DevLoginInfo>("/api/auth/dev");
 }
 
-export async function devLogin(username: string): Promise<void> {
+export async function devLogin(username: string, email?: string): Promise<void> {
   await fetchJson("/api/auth/dev/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username }),
+    body: JSON.stringify(email === undefined ? { username } : { username, email }),
   });
 }
 

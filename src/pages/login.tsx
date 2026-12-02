@@ -7,6 +7,8 @@ export default function Login() {
   const [, forceRender] = useState(0);
   const [devInfo, setDevInfo] = useState<DevLoginInfo | null>(null);
   const [pending, setPending] = useState(false);
+  const [customName, setCustomName] = useState("");
+  const [devError, setDevError] = useState(false);
 
   useEffect(() => {
     fetchDevLoginConfig()
@@ -14,17 +16,19 @@ export default function Login() {
       .catch(() => setDevInfo({ enabled: false, users: [] }));
   }, []);
 
-  const handleDevLogin = async (username: string) => {
+  const handleDevLogin = async (username: string, email?: string) => {
     setPending(true);
+    setDevError(false);
     try {
-      await devLogin(username);
+      await devLogin(username, email);
       window.location.reload();
     } catch {
       setPending(false);
+      setDevError(true);
     }
   };
 
-  const showDevPicker = devInfo?.enabled && devInfo.users.length > 0;
+  const showDevPicker = devInfo?.enabled === true;
 
   return (
     <div className="relative min-h-screen flex flex-col items-center justify-center space-y-8 p-4">
@@ -61,27 +65,55 @@ export default function Login() {
           <div className="font-mono text-xs text-card-foreground uppercase tracking-widest">
             Dev test users
           </div>
-          <div className="flex gap-2 flex-wrap justify-center">
-            {devInfo!.users.map((user) => (
-              <button
-                key={user.username}
-                onClick={() => handleDevLogin(user.username)}
-                disabled={pending}
-                className="bevel bg-card text-card-foreground px-6 py-3 text-sm font-bold uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {user.displayName}
-                <span className="ml-2 text-[10px] font-mono tracking-widest text-gold">
-                  {t(
-                    user.role === "knight"
-                      ? "role.knight"
-                      : user.role === "service"
-                        ? "role.service"
-                        : "role.visitor",
-                  )}
-                </span>
-              </button>
-            ))}
-          </div>
+          {devInfo!.users.length > 0 && (
+            <div className="flex gap-2 flex-wrap justify-center">
+              {devInfo!.users.map((user) => (
+                <button
+                  key={user.username}
+                  onClick={() => handleDevLogin(user.username)}
+                  disabled={pending}
+                  className="bevel bg-card text-card-foreground px-6 py-3 text-sm font-bold uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {user.displayName}
+                  <span className="ml-2 text-[10px] font-mono tracking-widest text-gold">
+                    {t(
+                      user.role === "knight"
+                        ? "role.knight"
+                        : user.role === "service"
+                          ? "role.service"
+                          : "role.visitor",
+                    )}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          <form
+            className="flex gap-2 items-center"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (customName.trim()) handleDevLogin(customName.trim());
+            }}
+          >
+            <input
+              value={customName}
+              onChange={(e) => setCustomName(e.target.value)}
+              placeholder={t("login.devNamePlaceholder")}
+              maxLength={32}
+              disabled={pending}
+              className="bevel bg-card text-card-foreground px-4 py-2 text-sm font-mono disabled:opacity-50"
+            />
+            <button
+              type="submit"
+              disabled={pending || !customName.trim()}
+              className="bevel bg-card text-card-foreground px-6 py-2 text-sm font-bold uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {t("login.signIn")}
+            </button>
+          </form>
+          {devError && (
+            <div className="font-mono text-xs text-red-500">{t("login.devLoginFailed")}</div>
+          )}
         </div>
       )}
     </div>
