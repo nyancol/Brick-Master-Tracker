@@ -139,7 +139,7 @@ The system SHALL accept Pocket ID API access tokens (RFC 8707 resource tokens is
 - **THEN** the system SHALL reject the token with a 401 status while session authentication keeps working
 
 #### Scenario: Public reads need no token
-- **WHEN** a request targets a public endpoint (`/api/bricks`, `/api/transfers`, `/api/transfers/:id/story`, `/api/flags`, `/api/environment`)
+- **WHEN** a request targets a public endpoint (`/api/bricks`, `/api/transfers`, `/api/transfers/:id/story`, `/api/environment`)
 - **THEN** the system SHALL serve it with no authentication, with or without a Bearer token
 
 ### Requirement: API resource-server tokens (write service access)

@@ -14,10 +14,6 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@openfeature/flagd-provider": "^0.16.1",
-    "@openfeature/react-sdk": "^1.4.1",
-    "@openfeature/server-sdk": "^1.23.0",
-    "@openfeature/web-sdk": "^1.10.0",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/core": "^2.12.1",
     "@opentelemetry/exporter-metrics-otlp-http": "^0.222.0",
