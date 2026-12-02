@@ -23,15 +23,6 @@ cd "$(dirname "$0")/../../../.."
 # shellcheck disable=SC1091
 . .agents/skills/ops-preview/scripts/lib-docker.sh # sets SUDO/COMPOSE/SLOT_FILE (auto-detects docker access)
 
-# Base compose.yaml declares `env_file: [.env]`, which compose requires to
-# exist — even though preprod config comes from .env.preprod (it wins the
-# env_file merge, and ${VAR:-default} interpolation reads --env-file).
-# Fresh CI checkouts have no .env (gitignored), so ensure a placeholder.
-if [ ! -f .env ]; then
-  : > .env
-  echo "Created empty placeholder .env (preprod config comes from .env.preprod)."
-fi
-
 CURRENT="$(git rev-parse --abbrev-ref HEAD)"
 if [ "$CURRENT" != "$BRANCH" ]; then
   echo "Refusing: current checkout is '$CURRENT', requested '$BRANCH'." >&2

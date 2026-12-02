@@ -78,12 +78,6 @@ jobs:
             echo "::error::Missing PREPROD_ENV secret (repo Settings → Secrets → Actions)."
             exit 1
           fi
-          # Base compose.yaml requires .env to exist (env_file); preprod
-          # config comes from .env.preprod, so an empty placeholder suffices.
-          # Also covers the teardown job below, which calls compose directly.
-          if [ ! -f .env ]; then
-            : > .env
-          fi
 
       - name: Deploy to slot
         id: deploy
@@ -185,11 +179,6 @@ jobs:
           else
             echo "::error::Missing PREPROD_ENV secret (repo Settings → Secrets → Actions)."
             exit 1
-          fi
-          # Base compose.yaml requires .env to exist (env_file); the
-          # teardown compose call below needs the placeholder too.
-          if [ ! -f .env ]; then
-            : > .env
           fi
 
       - name: Tear down only if this PR owns the slot
