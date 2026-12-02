@@ -1,9 +1,11 @@
 # =============================================================================
 # Stage 1: Build the SPA + bundle the server.
 # =============================================================================
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 
-RUN corepack enable
+# corepack was removed from Node 25+ — install pnpm directly (pinned to the
+# packageManager version in package.json).
+RUN npm install -g pnpm@10.18.0
 RUN apk add --no-cache build-base python3 && ln -sf python3 /usr/bin/python
 
 WORKDIR /app
@@ -18,9 +20,11 @@ RUN pnpm build
 # =============================================================================
 # Stage 2: Production.
 # =============================================================================
-FROM node:24-alpine AS production
+FROM node:26-alpine AS production
 
-RUN corepack enable
+# corepack was removed from Node 25+ — install pnpm directly (pinned to the
+# packageManager version in package.json).
+RUN npm install -g pnpm@10.18.0
 RUN apk add --no-cache build-base python3 && ln -sf python3 /usr/bin/python && npm install -g node-gyp
 
 WORKDIR /app

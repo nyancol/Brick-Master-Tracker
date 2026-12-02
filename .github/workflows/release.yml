@@ -38,7 +38,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22.23.2" # must match mise.toml [tools] node
+          node-version: "26.14.0" # must match mise.toml [tools] node
           cache: pnpm
 
       - name: Derive version from tag

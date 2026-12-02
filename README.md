@@ -61,7 +61,7 @@ flowchart LR
 
 ```
 .
-├── Dockerfile                  # Multi-stage build (node:24-alpine)
+├── Dockerfile                  # Multi-stage build (node:26-alpine)
 ├── compose.yaml                # Production app deployment
 ├── compose.preprod.yaml        # Preprod override (isolated instance, :5173)
 ├── obs/
@@ -176,7 +176,7 @@ The raw OpenAPI specification is available as JSON at `/api/api-docs.json`.
 
 | Layer             | Technology                                                     |
 | ----------------- | -------------------------------------------------------------- |
-| **Runtime**       | Node.js 24                                                     |
+| **Runtime**       | Node.js 26                                                     |
 | **Language**      | TypeScript (strict mode)                                       |
 | **Frontend**      | React 19, Vite 7, Tailwind CSS 4                               |
 | **Backend**       | Express 5                                                      |

@@ -6,4 +6,5 @@ data/
 .opencode/
 .firecrawl/
 openspec/
+pnpm-lock.yaml
 *.db*

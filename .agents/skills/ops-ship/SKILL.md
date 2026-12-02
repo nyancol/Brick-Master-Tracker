@@ -42,7 +42,7 @@ PRs are informational, never a red by themselves; a SAST failure on
 ### What NOT to do
 
 - Never merge a Dependabot PR without the full drill: `pnpm audit` +
-  review, base-image rebuild (`node:24-alpine`), `pnpm build` + `typecheck`
+  review, base-image rebuild (`node:26-alpine`), `pnpm build` + `typecheck`
   - SAST green, preprod drill (`preprod-deploy` + `preprod-verify` —
     see `ops-preview` skill), then prod via `main`. Critical CVEs skip the
     queue — same drill, expedited.
