@@ -68,13 +68,13 @@
 
 ## 5. OpenBao runbook notes (provisioning already done by Bao Operator)
 
-- [ ] 5.1 Write `memory`-facing runbook notes (ops skills) recording what
+- [x] 5.1 Write `memory`-facing runbook notes (ops skills) recording what
       is provisioned (verified live 2026-12-12): AppRoles
       `brick-dev`/`brick-prod` (token 1h/24h, SecretID TTL 30d), policies
       `brick-{dev,preprod,prod}-policy`, KV records
       `secret/brick/<env>/{app,pocketid/client_u2m}`, JWT role
       `brick-preprod` — so future changes reuse, not reprovision.
-- [ ] 5.2 List the remaining owner steps: Arcane prod `.env` cutover
+- [x] 5.2 List the remaining owner steps: Arcane prod `.env` cutover
       (bootstrap pair is already there; strip the remaining
       secret-bearing values last, after verification) and deletion of
       the `PREPROD_ENV` repo secret.
