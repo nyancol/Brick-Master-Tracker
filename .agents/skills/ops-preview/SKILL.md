@@ -50,16 +50,28 @@ mise run preprod-deploy --branch <name> [--evict]
 # --evict, a slot owned by another branch is refused, not replaced.
 ```
 
+Manual deploys need `.env.preprod` in the checkout — assemble it with the
+fetcher (OpenBao, role `brick-preprod`); locally without Actions OIDC use
+the explicit-token path documented in the script header
+(`BAO_TOKEN=<token with brick-preprod-policy>`). Never hand-write secret
+values into the file.
+
 CI behavior (`.github/workflows/preprod-preview.yml`, self-hosted runner):
 the `preview` label on a PR to `main` controls whether it builds.
 Label added (or slot owned by another branch) deploys with
 `--evict`; `synchronize` on the already-deployed branch rebuilds
-statelessly. Deploy, eviction,
-teardown, and red verdict details include branch, SHA,
-health body, green/red cause — never secrets. On PR close or label removal
-the workflow tears the preview down only if that PR's branch owns the slot.
-Same-repo branches only; fork PRs are refused. Manual `mise run
-preprod-deploy` stays available as fallback and re-records the slot.
+statelessly. The deploy job mints a GitHub OIDC JWT (`id-token: write`,
+`environment: preprod`) and runs
+`.agents/skills/ops-preview/scripts/preprod-secrets.sh` to assemble
+`.env.preprod` from OpenBao (role `brick-preprod`) at deploy time — no
+`PREPROD_ENV` repo secret is consulted on the happy path; if the fetcher
+fails the workflow falls back to that legacy secret with a loud warning
+until cutover removes it. Deploy, eviction, teardown, and red verdict
+details include branch, SHA, health body, green/red cause — never secrets.
+On PR close or label removal the workflow tears the preview down only if
+that PR's branch owns the slot. Same-repo branches only; fork PRs are
+refused. Manual `mise run preprod-deploy` stays available as fallback and
+re-records the slot.
 
 Rules:
 

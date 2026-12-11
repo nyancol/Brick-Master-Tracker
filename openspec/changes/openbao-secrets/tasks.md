@@ -81,12 +81,12 @@
 
 ## 6. Ops runbooks + cutover
 
-- [ ] 6.1 Update `ops-preview` SKILL.md: deploy step now runs the fetcher;
+- [x] 6.1 Update `ops-preview` SKILL.md: deploy step now runs the fetcher;
       verification unchanged.
-- [ ] 6.2 Update `ops-incident`/`ops-data` SKILL.md: "app down at boot →
+- [x] 6.2 Update `ops-incident`/`ops-data` SKILL.md: "app down at boot →
       check OpenBao reachability and AppRole SecretID freshness first";
       note backup/restore is unaffected (secrets are not in the SQLite
       data).
-- [ ] 6.3 Verify the rollback path once: boot a container from the prod
+- [x] 6.3 Verify the rollback path once: boot a container from the prod
       `.env` with secrets restored and no bootstrap pair — legacy warning
       logged, app healthy. Then hand the cutover checklist to the owner.
