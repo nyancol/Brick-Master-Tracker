@@ -44,7 +44,7 @@
       interpolations and attach the `openbao_default` external network;
       document in `.env.example` that the Arcane prod `.env` shrinks to
       structural values + bootstrap pair.
-- [ ] 3.5 Verify in preprod first: build the image, deploy preprod with a
+- [x] 3.5 Verify in preprod first: build the image, deploy preprod with a
       `brick-preprod`-fetched env plus (separately) a test bootstrap
       entrypoint path in a throwaway compose project.
 
@@ -62,7 +62,7 @@
       `PREPROD_ENV`-to-file step with a call to the fetcher; keep
       `PREPROD_ENV` read as a fallback only if the fetcher fails
       (flagged loudly) — removed after cutover.
-- [ ] 4.4 Verify on a real preprod deploy: job logs show the OIDC
+- [x] 4.4 Verify on a real preprod deploy: job logs show the OIDC
       exchange, `.env.preprod` contains no `SESSION_SECRET=` line sourced
       from the repo, app boots and passes the preview verify checks.
 
