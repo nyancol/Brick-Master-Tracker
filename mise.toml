@@ -17,18 +17,25 @@ run = "mise install && git config core.hooksPath .githooks && echo 'hooks: core.
 
 # ── Dev environment ─────────────────────────────────────────────────────────
 # Runs the full stack in dev mode (Vite frontend + Express API mounted on
-# /api, no OIDC provider needed — use the dev test-user picker). Env comes
-# from .env.dev when present (gitignored, like secret-santa); data paths
-# default to ./brick-tracker-data (gitignored) so the Docker /app/data path
-# is never touched. PORT defaults to 5173 — override when preprod holds it
-# (e.g. `PORT=5174 mise run dev`).
+# /api, no OIDC provider needed — use the dev test-user picker). Secrets come
+# from OpenBao via scripts/with-brick-dev (AppRole login → fetch → immediate
+# token revoke); no .env.dev is used or wanted — the vault is the source of
+# truth (see .agents/skills/dev-env/SKILL.md). Data paths default to
+# ./brick-tracker-data (gitignored) so the Docker /app/data path is never
+# touched. PORT defaults to 5173 — override when preprod holds it (e.g.
+# `PORT=5174 mise run dev`; the launcher passes PORT through untouched).
 # NOTE: server/ files do NOT hot-reload (see vite.config.ts) — restart after
 # server changes.
 [tasks.dev]
 description = "Run the dev server (frontend + API on http://localhost:5173)"
 run = """
-if [ -f .env.dev ]; then set -a; . ./.env.dev; set +a; fi
-DATA_PATH="${DATA_PATH:-./brick-tracker-data}" DB_PATH="${DB_PATH:-./brick-tracker-data/brick.db}" IMAGE_PATH="${IMAGE_PATH:-./brick-tracker-data/uploads}" pnpm dev --port "${PORT:-5173}"
+if [ ! -x scripts/with-brick-dev ]; then
+  echo "error: scripts/with-brick-dev not found — set up the OpenBao dev identity first" >&2
+  echo "       (see .agents/skills/dev-env/SKILL.md)" >&2
+  exit 1
+fi
+DATA_PATH="${DATA_PATH:-./brick-tracker-data}" DB_PATH="${DB_PATH:-./brick-tracker-data/brick.db}" IMAGE_PATH="${IMAGE_PATH:-./brick-tracker-data/uploads}" \
+  scripts/with-brick-dev pnpm dev --port "${PORT:-5173}"
 """
 
 # ── Quality gates (mirror CI verify job) ────────────────────────────────────

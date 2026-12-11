@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# with-brick-dev <command> [args…] — run a command with brick dev secrets in memory.
+#
+# No daemon, no .env file: authenticate directly with the brick-dev AppRole
+# (credentials live outside every repo at ~/.config/openbao/brick-dev/), fetch
+# the values, revoke the token immediately, then exec the command with the
+# secrets as process environment. Nothing secret is ever written to disk.
+#
+# Vault layout (brick-dev is read-only on these; provisioned by Bao Operator,
+# verified live 2026-12-12):
+#   secret/brick/dev/app                  { app_url, session_secret }
+#   secret/brick/dev/pocketid/client_u2m  { issuer, client_id, client_secret }
+# OIDC_OWNER_RED/BLUE are user identifiers, not credentials — they stay
+# structural and are never delivered from the vault.
+#
+# Idempotent: inside an environment this script already set up (e.g.
+# `with-brick-dev mise run dev`, where the mise dev task wraps the launcher
+# again), it execs the command unchanged instead of logging in twice.
+#
+# Rotation in OpenBao? The next launch picks it up — no files to update. If
+# login keeps failing with 403, the AppRole SecretID was rotated — report;
+# don't improvise.
+set -euo pipefail
+
+if [ -n "${SESSION_SECRET:-}" ] && [ -n "${OIDC_CLIENT_SECRET:-}" ]; then
+  exec "$@"
+fi
+
+command -v bao >/dev/null 2>&1 || {
+  echo "error: bao CLI not found — install the OpenBao CLI (mise tool 'bao')" >&2
+  exit 1
+}
+
+export BAO_ADDR="${BAO_ADDR:-http://127.0.0.1:8200}"
+CRED_DIR="$HOME/.config/openbao/brick-dev"
+if [ ! -r "$CRED_DIR/role_id" ] || [ ! -r "$CRED_DIR/secret_id" ]; then
+  echo "error: missing $CRED_DIR/{role_id,secret_id} — set up the OpenBao dev identity first" >&2
+  echo "       (see .agents/skills/dev-env/SKILL.md)" >&2
+  exit 1
+fi
+
+BAO_TOKEN="$(bao write -field=token auth/approle/login \
+  role_id="$(<"$CRED_DIR/role_id")" \
+  secret_id="$(<"$CRED_DIR/secret_id")")" || {
+  echo "error: OpenBao AppRole login failed at $BAO_ADDR (role brick-dev)." >&2
+  echo "       If a retry also fails, the SecretID may have been rotated — report; don't improvise." >&2
+  exit 1
+}
+export BAO_TOKEN
+
+# fetch <sub-path> <field>: one value from secret/brick/dev/<sub-path>
+fetch() { bao kv get "-field=$2" "secret/brick/dev/$1"; }
+
+APP_URL="$(fetch app app_url)"
+SESSION_SECRET="$(fetch app session_secret)"
+OIDC_ISSUER="$(fetch pocketid/client_u2m issuer)"
+OIDC_CLIENT_ID="$(fetch pocketid/client_u2m client_id)"
+OIDC_CLIENT_SECRET="$(fetch pocketid/client_u2m client_secret)"
+export APP_URL SESSION_SECRET OIDC_ISSUER OIDC_CLIENT_ID OIDC_CLIENT_SECRET
+
+# Structural dev pins — the only two values where a stray shell environment
+# could flip brick out of dev. Verified against the server defaults:
+# server/env.ts defaults APP_ENV to dev, dev login is on by default in dev
+# (server/auth.ts), cookie secure is "auto" and trust proxy is hardcoded
+# (server/app.ts), and the mise dev task pins the DB/IMAGE/DATA paths — so
+# unlike the santa launcher, nothing else needs pinning here. NODE_ENV=production
+# would disable dev login AND make SESSION_SECRET mandatory (server/auth.ts).
+export APP_ENV=dev NODE_ENV=development
+
+# The values are in RAM — the token has served its purpose.
+bao token revoke -self >/dev/null 2>&1 || true
+unset BAO_TOKEN
+
+exec "$@"

@@ -160,7 +160,7 @@ All API endpoints are documented via an OpenAPI 3.0 specification, served intera
 ### Development
 
 ```bash
-pnpm dev
+scripts/with-brick-dev pnpm dev
 # Open http://localhost:5173/api/api-docs
 ```
 
@@ -212,7 +212,9 @@ pnpm install
 
 # Start dev server — Vite with HMR on http://localhost:5173
 # The Express API is mounted as Vite middleware at /api/*
-pnpm dev
+# Secrets come from OpenBao via the launcher (AppRole login → fetch →
+# immediate token revoke); no .env.dev exists or is wanted
+scripts/with-brick-dev pnpm dev        # or: mise run dev
 
 # Type-check only (no emit)
 pnpm typecheck
@@ -240,12 +242,13 @@ During development you can sign in without the OIDC provider. When dev login is 
 - Dev login is disabled automatically outside the dev environment (`APP_ENV=staging`/`production`, or `NODE_ENV=production` as a backstop). To disable it explicitly in development, set `DEV_LOGIN=false` in your environment.
 
 ```bash
-# Start the dev server, then open http://localhost:5173 and use the test-user picker
+# Start the dev server (secrets via the with-brick-dev launcher), then open
+# http://localhost:5173 and use the test-user picker
 mise run dev
 # (or `PORT=5174 mise run dev` when preprod already holds :5173)
 
 # Or disable dev test-user login
-DEV_LOGIN=false pnpm dev
+DEV_LOGIN=false scripts/with-brick-dev pnpm dev
 ```
 
 ### Before submitting a change
@@ -267,7 +270,7 @@ Run through this checklist every time you open a PR or push a commit:
 3. **Dev smoke test** — start the dev server and manually test the change:
 
    ```bash
-   pnpm dev
+   scripts/with-brick-dev pnpm dev
    ```
 
 4. **Bump version** — update the `version` field in `package.json` (semver):
@@ -282,7 +285,7 @@ The database is created automatically on first request. No migration or seed com
 - `server/db.ts` runs on every startup — it creates tables if missing and seeds defaults if the database is empty.
 - The DB file defaults to `/app/data/brick.db`. Override with `DB_PATH`:
   ```bash
-  DB_PATH=./data/brick.db pnpm dev
+  DB_PATH=./data/brick.db scripts/with-brick-dev pnpm dev
   ```
 
 Uploads live in a single canonical directory: `IMAGE_PATH` if set, otherwise `$DATA_PATH/uploads`. Deployments created before this convention stored files in `.../upload` (singular) — the server moves them into the canonical directory automatically at startup (and serves from the legacy location as a fallback when the move isn't possible). No manual step needed, but if you prefer to move them yourself:

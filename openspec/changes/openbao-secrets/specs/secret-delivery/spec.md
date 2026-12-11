@@ -122,7 +122,7 @@ single-purpose, read-only, rotated in OpenBao without touching app secrets.
 | `SERVICE_SUB` / `SERVICE_EMAIL` / `SERVICE_USERNAME` / `SERVICE_DISPLAY_NAME` | structural | — | seeded service user constants |
 | `PORT` | structural | — | compose pins per tier (prod 5000, preprod 5173); required by the prod entry point |
 | `DB_PATH` / `IMAGE_PATH` / `DATA_PATH` | structural | — | compose pins `/app/data` inside containers; mise dev task pins `./brick-tracker-data` on the host |
-| `NODE_ENV` / `APP_ENV` | structural | — | pinned per tier in compose (`production`/`production`, preprod `staging`/`staging`); dev defaults apply on the host |
+| `NODE_ENV` / `APP_ENV` | structural | — | pinned per tier in compose (`production`/`production`, preprod `staging`/`staging`); the dev launcher pins `APP_ENV=dev` + `NODE_ENV=development` on the host |
 | `DEV_LOGIN` | structural | — | default on in dev only (`APP_ENV=dev` + `NODE_ENV≠production`); compose passes it empty in prod |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` / `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` | structural | — | LGTM endpoint; structural, telemetry is not secret-bearing |
 | `OTEL_RESOURCE_ATTRIBUTES` / `OTEL_SERVICE_NAME` / `OTEL_SDK_DISABLED` | structural | — | env tagging; preprod pins `deployment.environment.name=preprod` in `compose.preprod.yaml` |

@@ -12,18 +12,18 @@
 
 ## 2. Dev launcher (AppRole)
 
-- [ ] 2.1 Implement `with-brick-dev`: `BAO_ADDR` default
+- [x] 2.1 Implement `with-brick-dev`: `BAO_ADDR` default
       `http://127.0.0.1:8200`, AppRole login from
       `~/.config/openbao/brick-dev/{role_id,secret_id}`, fetch
       `secret/brick/dev/app` + `secret/brick/dev/pocketid/client_u2m`,
       revoke token, `exec` the command with values as env.
-- [ ] 2.2 Export the same structural dev defaults the santa launcher pins
+- [x] 2.2 Export the same structural dev defaults the santa launcher pins
       (`NODE_ENV`, `PORT`, `COOKIE_SECURE=false`, `DEV_LOGIN=true`,
       `TRUST_PROXY`, `DATABASE_PATH`) only where brick's config differs
       from its defaults — verify against `server/env.ts` first.
-- [ ] 2.3 Update the dev-env related ops/dev docs: worktrees carry no
+- [x] 2.3 Update the dev-env related ops/dev docs: worktrees carry no
       `.env*`; dev-test-users and local run docs point at the launcher.
-- [ ] 2.4 Verify end to end on this host: `with-brick-dev mise run dev`
+- [x] 2.4 Verify end to end on this host: `with-brick-dev mise run dev`
       boots with `SESSION_SECRET`/OIDC from OpenBao, no token alive after
       exec, no file written.
 
