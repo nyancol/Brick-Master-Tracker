@@ -29,18 +29,18 @@
 
 ## 3. Prod entrypoint (AppRole)
 
-- [ ] 3.1 Implement `docker/prod-entrypoint.mjs` (dependency-free Node):
+- [x] 3.1 Implement `docker/prod-entrypoint.mjs` (dependency-free Node):
       require `BAO_ROLE_ID`/`BAO_SECRET_ID` as a complete pair, login,
       fetch `secret/brick/prod/app` + `…/pocketid/client_u2m`, revoke
       token, exec `node dist/server.mjs`.
-- [ ] 3.2 Fail-closed behaviour: unreachable OpenBao, failed login, or
+- [x] 3.2 Fail-closed behaviour: unreachable OpenBao, failed login, or
       missing required key aborts with an error naming the step and key
       names only; half bootstrap pair is an error; no bootstrap pair at
       all passes env through untouched with a legacy-path warning.
-- [ ] 3.3 `Dockerfile`: set `ENTRYPOINT` to the entrypoint; keep the
+- [x] 3.3 `Dockerfile`: set `ENTRYPOINT` to the entrypoint; keep the
       existing `CMD` as the server command it execs. Confirm the
       healthcheck still works (it runs after boot, not before).
-- [ ] 3.4 `compose.yaml`: add `BAO_ADDR`/`BAO_ROLE_ID`/`BAO_SECRET_ID`
+- [x] 3.4 `compose.yaml`: add `BAO_ADDR`/`BAO_ROLE_ID`/`BAO_SECRET_ID`
       interpolations and attach the `openbao_default` external network;
       document in `.env.example` that the Arcane prod `.env` shrinks to
       structural values + bootstrap pair.
