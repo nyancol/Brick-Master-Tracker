@@ -55,21 +55,30 @@ in all three environments and is the reference implementation:
   Alternatives: JWT everywhere (prod has no OIDC issuer to mint a token —
   the app is the workload), AppRole in CI (adds a stored secret_id —
   strictly worse than the JWT there).
-- **D2 — KV layout `secret/brique/<env>/…` mirroring santa's names.**
-  Blocks: `app` (`app_origin`, `session_secret`, `OIDC_OWNER_RED`,
-  `OIDC_OWNER_BLUE`) and `pocketid/client_u2m` (`client_id`,
-  `client_secret`, `issuer`). Owner subjects live in the `app` block
-  because they are deployment-configured values that behave like secrets
-  in origin. Adding a future block is a matrix row plus a KV record.
+- **D2 — KV layout `secret/brick/<env>/…` mirroring santa's names.**
+  Blocks: `app` (`app_url`, `session_secret`) and
+  `pocketid/client_u2m` (`client_id`, `client_secret`, `issuer`).
+  Owner subjects stay structural: they are user identifiers, not
+  credentials. Adding a future block is a matrix row plus a KV record.
+  The provisioned names (Bao Operator, 2026-12-12) are authoritative:
+  AppRoles `brick-dev` / `brick-prod` (token 1h/24h, SecretID TTL 30d),
+  policies `brick-{dev,preprod,prod}-policy` (read on
+  `secret/data/brick/<env>/*`, list+read on
+  `secret/metadata/brick/<env>`), JWT role `brick-preprod` on the GitHub
+  auth method (audience `openbao`, bound to
+  `nyancol/Brick-Master-Tracker`, environment `preprod`,
+  `job_workflow_ref` `…preprod-preview.yml@*`, token 15m/30m). Dev
+  policy additionally reads `secret/tooling/*` (launcher may fetch a
+  tooling token on demand, like santa's stitch token).
 - **D3 — Prod entrypoint in the image, not a host-side wrapper.** A small
   `docker/prod-entrypoint.mjs` (Node, no new dependencies): login → fetch
   → revoke → `exec` the existing server command. Kept dependency-free and
   in-process-memory only, matching PR #61 of secret-santa; the
   `Dockerfile` ENTRYPOINT change is the only image delta.
-- **D4 — `with-brique-dev` ships in the repo, credentials don't.** The
+- **D4 — `with-brick-dev` ships in the repo, credentials don't.** The
   launcher script lives under `scripts/` (or `mise` task wrapper) so any
   worktree has it; `role_id`/`secret_id` stay at
-  `~/.config/openbao/brique-dev/` exactly like `santa-dev`. `mise run dev`
+  `~/.config/openbao/brick-dev/` exactly like `santa-dev`. `mise run dev`
   already passes launcher-injected env through untouched.
 - **D5 — Preprod fetcher replaces `PREPROD_ENV`, not the env contract.**
   `.agents/skills/ops-preview/scripts/preprod-secrets.sh` (adapted from
@@ -78,11 +87,13 @@ in all three environments and is the reference implementation:
   workflow gains `id-token: write` and `environment: preprod`; the repo
   secret is deleted after cutover verification (owner action).
 - **D6 — Bootstrap pair is the only secret-at-rest exception, and it is
-  rotationally cheap.** The AppRole SecretID in the Arcane prod `.env` is
-  itself
+  rotationally cheap.** The AppRole SecretID in the Arcane prod `.env`
+  (`~/Documents/selfhosted-deployments/brick-tracker/.env`) is itself
   a credential, but it is single-purpose, read-only, scoped to
-  `secret/brique/prod/*`, and rotated in OpenBao without touching app
-  secrets. This is santa's accepted trade-off.
+  `secret/brick/prod/*`, and rotated in OpenBao without touching app
+  secrets. It is already in place there (issued 2026-12-11 by Bao
+  Operator) — the entrypoint can be developed against it directly.
+  This is santa's accepted trade-off.
 - **D7 — Legacy paths stay working as the rollback.** Explicit env values
   win when no bootstrap pair is present; the preprod fetcher passes any
   pre-assembled `.env.preprod` through when it cannot reach OpenBao only

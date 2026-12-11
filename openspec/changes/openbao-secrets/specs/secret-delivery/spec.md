@@ -14,7 +14,7 @@ AppRole for dev and prod and a GitHub-OIDC JWT for preprod CI.
 Secret-bearing values (`SESSION_SECRET`, `OIDC_CLIENT_SECRET`, and any
 future value classified as secret-bearing in the key matrix) MUST be
 delivered to the running process from OpenBao KV at
-`secret/brique/{dev,preprod,prod}/…`. They MUST NOT be committed to the
+`secret/brick/{dev,preprod,prod}/…`. They MUST NOT be committed to the
 repository, stored in a GitHub repository secret, or left at rest in an
 environment file on a machine that runs the app. Structural (non-secret)
 values MAY stay versioned in compose files, `.env.example` and the
@@ -22,10 +22,10 @@ secrets scripts; together with the OpenBao block names they form the
 authoritative env contract.
 
 #### Scenario: fresh dev worktree runs without any env file
-- **WHEN** a developer runs `with-brique-dev mise run dev` in a worktree that
+- **WHEN** a developer runs `with-brick-dev mise run dev` in a worktree that
   contains no `.env*` file
-- **THEN** the launcher authenticates to OpenBao with the `brique-dev`
-  AppRole, exports the values from `secret/brique/dev/*` into the process
+- **THEN** the launcher authenticates to OpenBao with the `brick-dev`
+  AppRole, exports the values from `secret/brick/dev/*` into the process
   environment, revokes its token, and the server starts fully configured
 
 #### Scenario: preprod deploy needs no repository secret
@@ -33,15 +33,15 @@ authoritative env contract.
   `preprod` GitHub environment
 - **THEN** it mints a GitHub OIDC JWT with audience `openbao`, exchanges it
   at the OpenBao GitHub auth endpoint for a token scoped by the
-  `brique-preprod` role, reads only `secret/brique/preprod/*` to assemble
+  `brick-preprod` role, reads only `secret/brick/preprod/*` to assemble
   `.env.preprod` at deploy time, and no `PREPROD_ENV` repository secret is
   consulted
 
 #### Scenario: prod container boots from OpenBao
 - **WHEN** the prod container starts with `BAO_ROLE_ID` and `BAO_SECRET_ID`
   set in its environment
-- **THEN** the entrypoint logs in with the `brique-prod` AppRole, fetches
-  `secret/brique/prod/*` into memory, revokes the token, and execs the
+- **THEN** the entrypoint logs in with the `brick-prod` AppRole, fetches
+  `secret/brick/prod/*` into memory, revokes the token, and execs the
   server with the values as environment; no secret-bearing value is
   written to disk inside or outside the container
 
