@@ -2,11 +2,11 @@
 
 ## 1. Spec key matrix and shared bits
 
-- [ ] 1.1 Write the key matrix into the `secret-delivery` spec review notes
+- [x] 1.1 Write the key matrix into the `secret-delivery` spec review notes
       (or a table in `design.md`): every variable `compose.yaml`
       interpolates today (`SESSION_SECRET`, `OIDC_*`, `API_RESOURCE`,
       `OTEL_*`, `APP_URL`, …) classified secret-bearing vs structural.
-- [ ] 1.2 Decide and document the `with-brick-dev` launcher location
+- [x] 1.2 Decide and document the `with-brick-dev` launcher location
       (`scripts/with-brick-dev.mjs` vs shell under `scripts/`) and the
       `mise` task wiring (`mise run dev` wraps the launcher when present).
 

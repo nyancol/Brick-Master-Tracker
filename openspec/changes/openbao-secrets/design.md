@@ -76,10 +76,18 @@ in all three environments and is the reference implementation:
   in-process-memory only, matching PR #61 of secret-santa; the
   `Dockerfile` ENTRYPOINT change is the only image delta.
 - **D4 — `with-brick-dev` ships in the repo, credentials don't.** The
-  launcher script lives under `scripts/` (or `mise` task wrapper) so any
-  worktree has it; `role_id`/`secret_id` stay at
-  `~/.config/openbao/brick-dev/` exactly like `santa-dev`. `mise run dev`
-  already passes launcher-injected env through untouched.
+  launcher is a bash script at `scripts/with-brick-dev` (not a second
+  Node entry point): the dev host already has the `bao` CLI on PATH via
+  mise, and the prod path's dependency-free-Node constraint does not
+  apply to a host-side dev tool. Living in the repo means every worktree
+  has it; `role_id`/`secret_id` stay at `~/.config/openbao/brick-dev/`
+  exactly like `santa-dev` (a `~/.local/bin/with-brick-dev` symlink onto
+  PATH is a convenience, not the source of truth). `mise run dev` execs
+  `scripts/with-brick-dev pnpm dev …` when the launcher is present and
+  errors loudly when it is not — no `.env.dev` fallback. The launcher
+  passes through untouched when `SESSION_SECRET`/`OIDC_CLIENT_SECRET`
+  are already exported, so `with-brick-dev mise run dev` (launcher →
+  mise → launcher) logs in once, not twice.
 - **D5 — Preprod fetcher replaces `PREPROD_ENV`, not the env contract.**
   `.agents/skills/ops-preview/scripts/preprod-secrets.sh` (adapted from
   santa's) assembles `.env.preprod` at deploy time: secret-bearing values
