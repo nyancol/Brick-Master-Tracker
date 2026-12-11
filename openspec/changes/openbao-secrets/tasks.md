@@ -42,7 +42,7 @@
       healthcheck still works (it runs after boot, not before).
 - [ ] 3.4 `compose.yaml`: add `BAO_ADDR`/`BAO_ROLE_ID`/`BAO_SECRET_ID`
       interpolations and attach the `openbao_default` external network;
-      document in `.env.example` that the prod `.env` shrinks to
+      document in `.env.example` that the Arcane prod `.env` shrinks to
       structural values + bootstrap pair.
 - [ ] 3.5 Verify in preprod first: build the image, deploy preprod with a
       `brique-preprod`-fetched env plus (separately) a test bootstrap
@@ -74,7 +74,8 @@
       with role `brique-preprod` (bound claim: `nyancol/Brick-Master-Tracker`,
       env `preprod`, audience `openbao`), KV records per environment.
 - [ ] 5.2 List the exact owner steps for credential storage
-      (`~/.config/openbao/brique-dev/`), prod `.env` cutover (bootstrap
+      (`~/.config/openbao/brique-dev/`), Arcane prod `.env` cutover
+      (bootstrap
       pair in, secrets out — last, after verification), and deletion of
       the `PREPROD_ENV` repo secret.
 

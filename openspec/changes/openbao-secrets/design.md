@@ -78,7 +78,8 @@ in all three environments and is the reference implementation:
   workflow gains `id-token: write` and `environment: preprod`; the repo
   secret is deleted after cutover verification (owner action).
 - **D6 — Bootstrap pair is the only secret-at-rest exception, and it is
-  rotationally cheap.** The AppRole SecretID in the prod `.env` is itself
+  rotationally cheap.** The AppRole SecretID in the Arcane prod `.env` is
+  itself
   a credential, but it is single-purpose, read-only, scoped to
   `secret/brique/prod/*`, and rotated in OpenBao without touching app
   secrets. This is santa's accepted trade-off.

@@ -3,7 +3,8 @@
 ## Why
 
 Secret-bearing values for brick-tracker still travel as plaintext files and a
-GitHub repo secret: the production `.env` carries `SESSION_SECRET`,
+GitHub repo secret: the Arcane-managed production `.env` (the prod deployment
+is an Arcane stack) carries `SESSION_SECRET`,
 `OIDC_CLIENT_SECRET` and the rest; preprod receives them as the
 `PREPROD_ENV` repository secret and writes `.env.preprod` at deploy time; dev
 and worktrees hand-craft env files. Every copy is a leak and rotation
@@ -35,9 +36,10 @@ values.
   - **Prod**: a container entrypoint fetches `secret/brique/prod/*` at
     start via the `brique-prod` **AppRole** (login → fetch → revoke →
     exec), driven by bootstrap-only values (`BAO_ROLE_ID`/`BAO_SECRET_ID`)
-    in the prod `.env`; missing required values or an unreachable OpenBao
-    abort the boot with a clear error that never contains secret values.
-    The prod `.env` shrinks to structural values plus the bootstrap pair.
+    in the Arcane prod `.env`; missing required values or an unreachable
+    OpenBao aborts the boot with a clear error that never contains secret
+    values. The Arcane prod `.env` shrinks to structural values plus the
+    bootstrap pair.
 - OpenBao layout per environment mirroring the secret-santa naming:
   `secret/brique/{dev,preprod,prod}/app` (app_origin, session_secret),
   `secret/brique/{dev,preprod,prod}/pocketid/client_u2m` (client_id,
@@ -49,7 +51,7 @@ values.
   missing required values, or an unreachable OpenBao aborts with an error
   that never echoes secret values. The prod entrypoint passes through
   untouched when no bootstrap pair is present (rollback path).
-- Rollback: re-adding secret-bearing values to the prod `.env` (or
+- Rollback: re-adding secret-bearing values to the Arcane prod `.env` (or
   `PREPROD_ENV`) restores the previous behaviour without code changes —
   the entrypoint and the deploy script prefer explicit values when no
   OpenBao bootstrap is present.
@@ -89,7 +91,9 @@ values.
   `secret/brique/{dev,prod}/*`, the GitHub OIDC auth method with role
   `brique-preprod` (bound claim: this repo, `preprod` environment, audience
   `openbao`), and the KV records. Credentials stored outside every repo
-  next to the santa-dev role's.
+  next to the santa-dev role's. The Arcane prod `.env` cutover (bootstrap
+  pair in, secret-bearing values out) is owner-managed — agents never
+  touch prod or Arcane.
 - **Ops skills**: `ops-preview` documents the JWT fetcher; `ops-data` and
   `ops-incident` gain the note that OpenBao unavailability at boot takes
   the app down with it (accepted trade-off, same as secret-santa,
