@@ -17,6 +17,46 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Failing SAST gate on main: pinned `opencode.yml` actions to SHAs and
   added `min-release-age` to `.npmrc`.
 
+## [0.5.0] - 2026-12-12
+
+### Added
+
+- Secret delivery via OpenBao (new `secret-delivery` capability): dev
+  worktrees use the `with-brick-dev` AppRole launcher (fetch into memory,
+  token revoked, no env files); preprod CI authenticates with a
+  GitHub-OIDC JWT (role `brick-preprod`) instead of the `PREPROD_ENV`
+  repository secret; prod fetches `secret/brick/prod/*` at container
+  start via the `brick-prod` AppRole (bootstrap-only `.env`,
+  fail-closed boot, legacy env delivery kept as rollback).
+- Service role auth: default `santa-bot` technical user; service users
+  can transfer any brick (either color, any holder incl. unheld) to any
+  existing user on `POST /bricks/:color/transfer`. Knight paths
+  unchanged.
+- `GET /api/users/:identifier` user lookup (session callers or Bearer
+  tokens with `read:bricks`), documented in the OpenAPI spec under a new
+  Users tag; built deployments now render route docs.
+- Dev environment: `mise run dev` task serving frontend + API from
+  `.env.dev` with a Vite SSR logger fallback; on-demand dev login users
+  (`dev:<name>` identities as knights) with Alice (red brick) and Bob
+  (blue brick) seeded in dev and preprod; knight role now requires the
+  chovaliers OIDC group.
+
+### Changed
+
+- Removed the feature flag infrastructure (#12).
+
+### Fixed
+
+- Dev login and seeding are gated on `APP_ENV=dev` — staging/preprod
+  and production never expose them; `NODE_ENV=production` pinned in
+  compose so the Dockerfile default survives interpolation.
+- Session cookie uses `secure: auto` so direct-HTTP logins (e.g.
+  preprod via `http://localhost:5173`) persist.
+- Preprod preview: all container env passed via compose interpolation
+  (no service-level `env_file`, which hard-failed on fresh checkouts);
+  deploy tolerates missing `HOST_PORT`/`APP_URL` in `.env.preprod`;
+  `.env.preprod` gitignored.
+
 ## [Unreleased]
 
 ## [0.3.0] - 2026-12-01
