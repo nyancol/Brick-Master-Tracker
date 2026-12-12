@@ -108,6 +108,7 @@ const fr: Widen<typeof en> = {
     bestViewed:
       "Optimisé pour Netscape Navigator 4.0 en 800×600 — sous peine de voir ton ordinateur saisi par la Couronne.",
     construction: "En construction par les Maçons du Roi",
+    source: "Code source",
   },
   lute: {
     play: "Jouer du luth",

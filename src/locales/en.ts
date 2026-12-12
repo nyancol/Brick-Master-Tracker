@@ -101,6 +101,7 @@ const en = {
     bestViewed:
       "Best viewed in Netscape Navigator 4.0 at 800×600 — lest thy computer be seized by þe Crown.",
     construction: "Under construction by þe King's Masons",
+    source: "Source",
   },
   lute: {
     play: "Play the lute",

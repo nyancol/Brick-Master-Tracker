@@ -26,6 +26,7 @@ import VisitorCounter from "@/components/kitsch/VisitorCounter";
 import WebringFooter from "@/components/kitsch/WebringFooter";
 import Badges88 from "@/components/kitsch/Badges88";
 import ConstructionBadge from "@/components/kitsch/ConstructionBadge";
+import VersionColophon from "@/components/kitsch/VersionColophon";
 import { LanguageToggle } from "@/components/language-toggle";
 import EnvironmentBadge from "@/components/EnvironmentBadge";
 
@@ -458,6 +459,9 @@ export default function Home({ user, users, environment }: Props) {
               <Badges88 />
             </div>
             <p className="fine-print opacity-80 max-w-md">{t("footer.bestViewed")}</p>
+            <div className="pt-2">
+              <VersionColophon />
+            </div>
             <div className="pt-3">
               <ConstructionBadge />
             </div>
