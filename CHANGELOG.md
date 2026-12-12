@@ -57,6 +57,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   deploy tolerates missing `HOST_PORT`/`APP_URL` in `.env.preprod`;
   `.env.preprod` gitignored.
 
+## [0.6.0] - 2026-12-12
+
+### Added
+
+- Footer colophon: the running app version (frozen from `package.json`
+  at build time) next to a link to the repository, with a localized
+  "Source"/"Code source" label (en/fr) — medieval-theme: Version and
+  Source Colophon.
+
 ## [Unreleased]
 
 ## [0.3.0] - 2026-12-01
