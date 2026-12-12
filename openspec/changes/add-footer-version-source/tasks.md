@@ -12,4 +12,4 @@
 
 - [x] 3.1 `pnpm typecheck`, `pnpm format:check`, `pnpm build` pass; built bundle contains the frozen version and no raw `__APP_VERSION__` identifier
 - [x] 3.2 Isolated prod server + Playwright: colophon renders in Day and Dungeon, en and fr ("Source" / "Code source"), link opens the repo in a new tab with `rel="noopener noreferrer"`; reduced-motion load unaffected
-- [ ] 3.3 PR checks green on GitHub
+- [x] 3.3 PR checks green on GitHub
