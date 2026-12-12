@@ -52,6 +52,13 @@ curl -sS https://<prod-domain>/api/healthz  # want 200 {"status":"ok"}
   restore source or target for prod.
 - Report only counts and verdicts; never dump row contents beyond what the
   API already exposes.
+- **Unaffected by OpenBao secret delivery:** secrets are not in the SQLite
+  data (sessions carry no secret material; `SESSION_SECRET` and the OIDC
+  credentials live in OpenBao and never touch the database), so
+  backup/restore needs no secret handling and a restore cannot lose
+  credentials. After a restore the app boots normally via the OpenBao
+  entrypoint; if boot fails, check OpenBao reachability / AppRole SecretID
+  freshness first (see `ops-incident`), not the restored data.
 
 ### Migration-safety note (for `ops-incident` rollbacks)
 

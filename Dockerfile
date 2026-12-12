@@ -39,6 +39,11 @@ RUN pnpm install --frozen-lockfile --prod --ignore-scripts && \
 
 # Copy built artifacts from build stage
 COPY --from=build /app/dist ./dist
+# Prod boot loader: AppRole login → fetch secrets from OpenBao → revoke →
+# exec the app. Dependency-free (node stdlib only). With BAO_ROLE_ID +
+# BAO_SECRET_ID it fetches secret/brick/prod/*; without the pair it passes
+# through to CMD untouched with a legacy-path warning (rollback path, D7).
+COPY docker/prod-entrypoint.mjs ./docker/prod-entrypoint.mjs
 
 RUN mkdir -p /app/data && chown node:node /app/data
 VOLUME /app/data
@@ -52,4 +57,8 @@ EXPOSE 5000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||5000)+'/api/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
 
+# The entrypoint wraps the CMD: with a bootstrap pair it fetches the prod
+# secrets from OpenBao and execs the server with them in memory (revoking
+# the token first); without one it passes through to this CMD untouched.
+ENTRYPOINT ["node", "/app/docker/prod-entrypoint.mjs"]
 CMD ["node", "dist/server.mjs"]

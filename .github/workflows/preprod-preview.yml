@@ -1,7 +1,7 @@
 # Preprod preview: label-gated PR deploys to the single staging slot.
 # Trigger is the `preview` label (maintainer opt-in): pushes without it build
 # nothing. Same-repo branches only — PR head code runs on the homelab host
-# with staging secrets in env, so forks are refused outright.
+# with staging secrets fetched from OpenBao via OIDC, so forks are refused outright.
 # SAST notes: actions pinned by SHA (see sast.yml); no workflow-level secrets
 # (GH_TOKEN is step-level); no `${{ github.* }}` interpolation inside `run:`
 # scripts — values cross via `env:` (semgrep run-shell-injection).
@@ -29,6 +29,14 @@ jobs:
       github.event.action != 'unlabeled' &&
       contains(github.event.pull_request.labels.*.name, 'preview')
     runs-on: [self-hosted]
+    # Job-level permissions: id-token: write mints the GitHub OIDC JWT the
+    # OpenBao github auth method exchanges (role brick-preprod, audience
+    # openbao); `environment: preprod` is a bound claim of that role.
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    environment: preprod
     env:
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -67,15 +75,22 @@ jobs:
         # preprod-deploy.sh refuses unless the checkout branch equals --branch.
         run: git checkout -B "$HEAD_REF"
 
-      - name: Stage staging env
+      - name: Stage staging env (OpenBao fetcher)
+        # Secrets come from OpenBao via the OIDC exchange (role brick-preprod).
+        # Fallback: the legacy PREPROD_ENV repo secret, used only when the
+        # fetcher fails — flagged loudly, removed after cutover verification.
         env:
           PREPROD_ENV_FILE: ${{ secrets.PREPROD_ENV }}
         run: |
+          if ./.agents/skills/ops-preview/scripts/preprod-secrets.sh .env.preprod; then
+            exit 0
+          fi
+          echo "::warning::OpenBao preprod-secrets fetcher failed — falling back to the legacy PREPROD_ENV repo secret (removed after cutover)."
           if [ -n "$PREPROD_ENV_FILE" ]; then
             printf '%s\n' "$PREPROD_ENV_FILE" > .env.preprod
             chmod 600 .env.preprod
           else
-            echo "::error::Missing PREPROD_ENV secret (repo Settings → Secrets → Actions)."
+            echo "::error::OpenBao fetcher failed and no PREPROD_ENV secret is set — cannot stage staging env."
             exit 1
           fi
 
@@ -155,6 +170,13 @@ jobs:
       github.event.action == 'closed' ||
       (github.event.action == 'unlabeled' && github.event.label.name == 'preview')
     runs-on: [self-hosted]
+    # Same job-level grant as the preview job: the fetcher needs the OIDC
+    # exchange, which is bound to the `preprod` environment claim.
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    environment: preprod
     env:
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -169,15 +191,22 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha }}
           clean: false
 
-      - name: Stage staging env
+      - name: Stage staging env (OpenBao fetcher)
+        # Secrets come from OpenBao via the OIDC exchange (role brick-preprod).
+        # Fallback: the legacy PREPROD_ENV repo secret, used only when the
+        # fetcher fails — flagged loudly, removed after cutover verification.
         env:
           PREPROD_ENV_FILE: ${{ secrets.PREPROD_ENV }}
         run: |
+          if ./.agents/skills/ops-preview/scripts/preprod-secrets.sh .env.preprod; then
+            exit 0
+          fi
+          echo "::warning::OpenBao preprod-secrets fetcher failed — falling back to the legacy PREPROD_ENV repo secret (removed after cutover)."
           if [ -n "$PREPROD_ENV_FILE" ]; then
             printf '%s\n' "$PREPROD_ENV_FILE" > .env.preprod
             chmod 600 .env.preprod
           else
-            echo "::error::Missing PREPROD_ENV secret (repo Settings → Secrets → Actions)."
+            echo "::error::OpenBao fetcher failed and no PREPROD_ENV secret is set — cannot stage staging env."
             exit 1
           fi
 

@@ -33,6 +33,15 @@ family conventions in the `ops` router skill — load
   exporter break, not zero users (see `ops-observe` skill for the RED lens).
 - Thresholds: alert after 3 consecutive failures, 10m
   version-stuck grace after a merge.
+- **App down at boot → check OpenBao first.** The prod container boot goes
+  through the OpenBao entrypoint (AppRole login → fetch → revoke → exec)
+  and fails closed when OpenBao is unreachable, the login fails, or a
+  required key is missing. So: OpenBao reachability (`openbao` container up
+  on the `openbao_default` network) and AppRole SecretID freshness (30d
+  TTL; a rotated SecretID logs a login 403) come before app-level triage.
+  The `restart: unless-stopped` policy retries until OpenBao is back.
+  Provisioned-state details: `ops` router skill, "OpenBao — provisioned
+  state".
 
 ---
 

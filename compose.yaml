@@ -57,9 +57,19 @@ services:
       # Environment identity (drives the UI environment badge). Pinned here
       # like DATA_PATH: env-provided values must never make prod claim another env.
       APP_ENV: production
+      # OpenBao bootstrap for the entrypoint (the ONLY credential the Arcane
+      # prod .env holds): role + secret IDs of the brick-prod AppRole. The
+      # entrypoint fetches secret/brick/prod/* at boot and revokes its token
+      # before the server starts. Absent pair = passes through to the server
+      # untouched with a legacy-path warning (rollback path, design D7);
+      # half a pair is a hard error (fail closed).
+      BAO_ADDR: "${BAO_ADDR:-http://openbao:8200}"
+      BAO_ROLE_ID: "${BAO_ROLE_ID:-}"
+      BAO_SECRET_ID: "${BAO_SECRET_ID:-}"
     networks:
       - caddy_public
       - telemetry
+      - openbao
     volumes:
       - ./brick-tracker-data:/app/data
 
@@ -71,3 +81,10 @@ networks:
   telemetry:
     external: true
     name: "telemetry"
+  # Shared OpenBao network (homelab vault lives here as `openbao`).
+  # Attaching here lets the entrypoint reach OpenBao as http://openbao:8200
+  # (container name on the shared network — same pattern the preprod CI
+  # fetcher uses). BAO_ADDR overrides the URL when set.
+  openbao:
+    external: true
+    name: "openbao_default"
