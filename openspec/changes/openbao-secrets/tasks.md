@@ -50,14 +50,14 @@
 
 ## 4. Preprod CI fetcher (GitHub-OIDC JWT)
 
-- [ ] 4.1 Add `.agents/skills/ops-preview/scripts/preprod-secrets.sh`
+- [x] 4.1 Add `.agents/skills/ops-preview/scripts/preprod-secrets.sh`
       (adapted from santa's): mint OIDC JWT (audience `openbao`), exchange
       at `/v1/auth/github/login` with role `brick-preprod`, read
       `secret/brick/preprod/*`, assemble `.env.preprod` (secrets from
       OpenBao, structural block emitted by the script), revoke token.
-- [ ] 4.2 Local-testing path: explicit `BAO_TOKEN` skips the OIDC exchange
+- [x] 4.2 Local-testing path: explicit `BAO_TOKEN` skips the OIDC exchange
       (documented in the script header, like santa's).
-- [ ] 4.3 `preprod-preview.yml`: add `id-token: write` +
+- [x] 4.3 `preprod-preview.yml`: add `id-token: write` +
       `environment: preprod` to the deploy job, replace the
       `PREPROD_ENV`-to-file step with a call to the fetcher; keep
       `PREPROD_ENV` read as a fallback only if the fetcher fails
