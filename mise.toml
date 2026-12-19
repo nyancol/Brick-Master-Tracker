@@ -53,8 +53,9 @@ run = "pnpm format"
 
 # ── Preprod environment ─────────────────────────────────────────────────────
 # Isolated app instance for testing (port 5173, own container + data volume),
-# sending telemetry to the standalone LGTM stack (obs/compose.yaml — start it
-# first: cd obs && docker compose up -d). Production is never touched.
+# sending telemetry to the standalone LGTM stack (deployed from the
+# selfhosted-deployments repo, Lgtm/compose.yaml — normally running; managed by
+# Arcane). Production is never touched.
 # Canonical ports: prod :5000, preprod host :5173.
 [tasks.preprod-up]
 description = "Start the preprod app instance (http://localhost:5173)"

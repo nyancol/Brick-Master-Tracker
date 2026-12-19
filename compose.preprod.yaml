@@ -1,7 +1,8 @@
 # ============================================================================
 # PREPROD deployment override — a second, isolated instance of the app for
 # testing, running ALONGSIDE production and reusing the standalone LGTM stack
-# (obs/compose.yaml) for telemetry. It runs NO observability of its own.
+# (selfhosted-deployments repo, Lgtm/compose.yaml) for telemetry. It runs NO
+# observability of its own.
 #
 # Requires a distinct compose project so production containers stay untouched:
 #
