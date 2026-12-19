@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Query the homelab LGTM stack over HTTP — no `docker exec`, no container attach.
 #
-# Stack: obs/compose.yaml in this repo (grafana/otel-lgtm),
+# Stack: Lgtm/compose.yaml in nyancol/selfhosted-deployments (grafana/otel-lgtm),
+#   deployed by Arcane to /home/yann/Documents/selfhosted-deployments/lgtm,
 #   Grafana  http://localhost:3001  (host port 3001 -> container 3000)
 #   OTLP     http://localhost:4318  (app endpoint, not a query path)
 # Backends (Mimir/Prometheus :9090, Loki :3100, Tempo :3200) are loopback-only
@@ -66,7 +67,7 @@ case "$CMD" in
   health)
     say "grafana: $GRAFANA_URL"
     curl -sS -m 10 "$GRAFANA_URL/api/health" | jq . 2>/dev/null \
-      || { cerr "grafana unreachable at $GRAFANA_URL (is the lgtm compose up? run: docker compose -f obs/compose.yaml in this repo/compose.yaml up -d)"; exit 2; }
+      || { cerr "grafana unreachable at $GRAFANA_URL (is the lgtm stack up? it deploys from nyancol/selfhosted-deployments Lgtm/compose.yaml via Arcane)"; exit 2; }
     read_token
     if gget "$GRAFANA_URL/api/org" | jq -e '.id' >/dev/null 2>&1; then
       say "auth: ok (service-account token accepted)"

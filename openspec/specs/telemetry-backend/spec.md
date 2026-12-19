@@ -7,7 +7,7 @@ Standalone observability stack (grafana/otel-lgtm) deployable independently of t
 ## Requirements
 
 ### Requirement: Standalone observability stack for the host
-The observability stack (grafana/otel-lgtm: embedded OTel collector, Prometheus, Loki, Tempo, Grafana) SHALL be deployable independently of the app via its own compose project (`obs/compose.yaml`), on a `telemetry` Docker network that apps join. Its embedded collector SHALL accept OTLP from containers on that network (e.g. `http://lgtm:4318`) and OTLP/HTTP additionally on host loopback (`127.0.0.1:4318`) for host-run development instances. Collector ports MUST NOT be published beyond loopback or routed through the reverse proxy.
+The observability stack (grafana/otel-lgtm: embedded OTel collector, Prometheus, Loki, Tempo, Grafana) SHALL be deployable independently of the app via its own compose project (`Lgtm/compose.yaml` in the shared `nyancol/selfhosted-deployments` repo), on a `telemetry` Docker network that apps join. Its embedded collector SHALL accept OTLP from containers on that network (e.g. `http://lgtm:4318`) and OTLP/HTTP additionally on host loopback (`127.0.0.1:4318`) for host-run development instances. Collector ports MUST NOT be published beyond loopback or routed through the reverse proxy.
 
 #### Scenario: App container reaches the collector over the shared network
 - **WHEN** the observability stack is up and the app container is configured with `OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318` on the `telemetry` network

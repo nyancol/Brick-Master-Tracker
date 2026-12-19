@@ -26,7 +26,7 @@ family conventions in the `ops` router skill — load
 - Tier ports (authoritative: `compose.yaml`): prod container `5000`
   (behind Caddy), no host publication in prod.
 - Telemetry: prod `brick-tracker` exports OTLP/HTTP to `http://lgtm:4318`
-  (standalone stack in `obs/compose.yaml`).
+  (standalone stack in the selfhosted-deployments repo, `Lgtm/compose.yaml`).
   Query LGTM per the `ops-observe` skill access section —
   never `docker exec` for reads. Every signal carries `service.name="brick-tracker"`,
   `deployment.environment.name="production"`. A signal gap with steady 200s =

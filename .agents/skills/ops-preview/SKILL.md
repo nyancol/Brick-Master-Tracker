@@ -32,7 +32,8 @@ loaded.
 - Tier ports (authoritative: `compose.yaml` / `compose.preprod.yaml`): prod
   container `5000`; preprod container `5173` / host `5173`
   (`APP_URL=https://brique-dev.patates.club` in front of `brick-tracker-preprod:5173`).
-  Preprod reuses the standalone LGTM stack (`obs/compose.yaml`) for telemetry,
+  Preprod reuses the standalone LGTM stack (selfhosted-deployments
+  `Lgtm/compose.yaml`) for telemetry,
   tagged `deployment.environment.name=preprod`.
 - Docker access: `.agents/skills/ops-preview/scripts/lib-docker.sh` (sourced by the preprod scripts)
   auto-detects — runs docker directly when `docker info` already works,

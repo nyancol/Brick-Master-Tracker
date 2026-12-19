@@ -64,9 +64,6 @@ flowchart LR
 ├── Dockerfile                  # Multi-stage build (node:26-alpine)
 ├── compose.yaml                # Production app deployment
 ├── compose.preprod.yaml        # Preprod override (isolated instance, :5173)
-├── obs/
-│   ├── compose.yaml            # Standalone Grafana LGTM observability stack
-│   └── .env.example            # Grafana admin credentials
 ├── pnpm-workspace.yaml         # onlyBuiltDependencies (better-sqlite3, esbuild)
 ├── tsconfig.json               # Strict TS config
 ├── vite.config.ts              # Vite + React + Tailwind + API dev middleware
@@ -315,19 +312,19 @@ The Dockerfile is a multi-stage build:
 
 ## Deployment: production, preprod, and observability
 
-Three compose entry points share two Docker networks (`caddy_public` for anything behind the reverse proxy, `telemetry` for the observability backend):
+Two compose entry points in this repo share two Docker networks (`caddy_public` for anything behind the reverse proxy, `telemetry` for the observability backend) with the standalone LGTM stack, which lives in its own repo (`nyancol/selfhosted-deployments`, `Lgtm/compose.yaml`) and is deployed by Arcane:
 
-| Environment       | Command                          | App URL                                     | Data                                         |
-| ----------------- | -------------------------------- | ------------------------------------------- | -------------------------------------------- |
-| **Production**    | `docker compose up -d --build`   | `:5000` (via Caddy)                         | bind mount `./brick-tracker-data`            |
-| **Preprod**       | `mise run preprod-up`            | `https://brique-dev.patates.club` (`:5173`) | isolated volume `brick-tracker-preprod-data` |
-| **Observability** | `cd obs && docker compose up -d` | Grafana UI via Caddy (`lgtm:3000`)          | volume `obs_lgtm-data`                       |
+| Environment       | Command                             | App URL                                     | Data                                         |
+| ----------------- | ----------------------------------- | ------------------------------------------- | -------------------------------------------- |
+| **Production**    | `docker compose up -d --build`      | `:5000` (via Caddy)                         | bind mount `./brick-tracker-data`            |
+| **Preprod**       | `mise run preprod-up`               | `https://brique-dev.patates.club` (`:5173`) | isolated volume `brick-tracker-preprod-data` |
+| **Observability** | (separate repo, deployed by Arcane) | Grafana UI via Caddy (`lgtm:3000`)          | volume `lgtm_lgtm-data`                      |
 
-Start the observability stack first — it creates the `telemetry` network every app instance joins.
+The observability stack creates the `telemetry` network every app instance joins and is expected to be already running.
 
 ### Observability (one LGTM instance for the whole host)
 
-The stack lives in `obs/compose.yaml`: a single `grafana/otel-lgtm` container (embedded OTel collector + Prometheus + Loki + Tempo + Grafana). Every app instance — production container, preprod container, host-run dev server — exports traces, metrics, and logs to it and distinguishes itself by resource attributes:
+The stack lives in the selfhosted-deployments repo (`Lgtm/compose.yaml`): a single `grafana/otel-lgtm` container (embedded OTel collector + Prometheus + Loki + Tempo + Grafana), deployed and managed by Arcane. Every app instance — production container, preprod container, host-run dev server — exports traces, metrics, and logs to it and distinguishes itself by resource attributes:
 
 - `OTEL_SERVICE_NAME=brick-tracker` (stable across environments)
 - `OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=production|preprod|development`
@@ -355,7 +352,7 @@ Characteristics (see `compose.preprod.yaml`):
 
 Prerequisites for the login round-trip:
 
-1. The observability stack is up (`cd obs && docker compose up -d`).
+1. The observability stack is up (deployed from `nyancol/selfhosted-deployments`, `Lgtm/compose.yaml` — normally running).
 2. Pocket-ID's OIDC client allows the redirect URI `https://brique-dev.patates.club/api/auth/callback`.
 3. A Caddy route:
    ```

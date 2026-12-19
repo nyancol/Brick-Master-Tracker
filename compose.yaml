@@ -45,7 +45,8 @@ services:
       SERVICE_USERNAME: "${SERVICE_USERNAME:-santa-bot}"
       SERVICE_DISPLAY_NAME: "${SERVICE_DISPLAY_NAME:-santa-bot}"
       # Telemetry: OTLP endpoint of the standalone observability stack
-      # (obs/compose.yaml, service `lgtm` on the shared `telemetry` network).
+      # (deployed from the selfhosted-deployments repo, Lgtm/compose.yaml —
+      # service `lgtm` on the shared `telemetry` network).
       # Override or empty to disable telemetry.
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4318}
       OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: "${OTEL_EXPORTER_OTLP_LOGS_ENDPOINT:-}"

@@ -8,8 +8,8 @@ description: Observe prod "brick-tracker" via the standalone LGTM stack (RED sig
 How to observe prod `brick-tracker` via the standalone LGTM stack. Read-only: never
 mutates app data.
 
-Sources of truth: this skill (queries over Grafana), the `obs/compose.yaml`
-LGTM stack in this repo.
+Sources of truth: this skill (queries over Grafana), the `Lgtm/compose.yaml`
+LGTM stack in the `nyancol/selfhosted-deployments` repo.
 
 Secrets and exit codes follow the family conventions in the `ops` router
 skill — load `.agents/skills/ops/SKILL.md` if not already loaded.
@@ -19,14 +19,17 @@ skill — load `.agents/skills/ops/SKILL.md` if not already loaded.
 Query LGTM over HTTP from the host. Never `docker exec` into `lgtm` (or
 into `brick-tracker`) for observability — the backends are reachable without it.
 
-- Stack: `obs/compose.yaml` in this repo (single `grafana/otel-lgtm` container,
-  service `lgtm`). Start it first if it is down: `cd obs && docker compose up -d`.
-- Host endpoints: Grafana UI via Caddy (see `obs/compose.yaml`), OTLP ingest
+- Stack: `Lgtm/compose.yaml` in the `nyancol/selfhosted-deployments` repo
+  (single `grafana/otel-lgtm` container, service `lgtm`), deployed to the host
+  project dir `/home/yann/Documents/selfhosted-deployments/lgtm` by Arcane.
+  If it is down, sync/restart it via Arcane — do not hand-edit the project dir.
+- Host endpoints: Grafana UI via Caddy (see `Lgtm/compose.yaml`), OTLP ingest
   `http://lgtm:4318` on the shared `telemetry` network (app export target, not a
   query path). Host-run dev instances use the loopback-published collector
   (`OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318`).
-- Auth: Grafana admin credentials live in `obs/.env` (gitignored, see
-  `obs/.env.example`). For scripted queries prefer a Grafana service account
+- Auth: Grafana admin credentials live in the host-side `.env` of the project
+  dir (`/home/yann/Documents/selfhosted-deployments/lgtm/.env`, never synced;
+  shape per `Lgtm/.env.sample`). For scripted queries prefer a Grafana service account
   (`brick-ops`, Viewer role). The Bearer token MUST come from the
   `GRAFANA_TOKEN` env var, which is assumed already set — never a file flag,
   never the admin password. Presence/shape only — never print the token.
