@@ -1,6 +1,6 @@
 ---
 name: ops-data
-description: SQLite backup/restore for "brick-tracker" (bind-mounted ./brick-tracker-data). Restores run ONLY on explicit order. Use when checking backup freshness or restoring prod data after an explicit order.
+description: SQLite backup/restore for "brick-tracker" (prod data on external named volume brick-tracker_brick-tracker-data since the 2026-12-20 migration). Restores run ONLY on explicit order. Use when checking backup freshness or restoring prod data after an explicit order.
 ---
 
 # Brick Data Skill
@@ -11,13 +11,34 @@ description: SQLite backup/restore for "brick-tracker" (bind-mounted ./brick-tra
 > execute. **Brick Planner** never touches this skill. See
 > `.agents/SPEC_GATED_WORKFLOW.md` + router `ops` skill.
 
-SQLite backup / restore for the prod bind mount (`./brick-tracker-data`,
-SQLite WAL mode, see `server/db.ts`). The only writer to app data
+SQLite backup / restore for the prod data (external named volume
+`brick-tracker_brick-tracker-data`, SQLite WAL mode, see `server/db.ts`).
+The only writer to app data
 outside the app itself — and it stays narrow: restores replace the prod
 volume only on explicit order.
 
-Sources of truth: `compose.yaml` (bind mount), `server/backup.ts` + `server/app.ts`
-(snapshot endpoint), `server/db.ts` (schema/migrations).
+Sources of truth: `compose.yaml` (external named volume), `server/backup.ts` +
+`server/app.ts` (snapshot endpoint), `server/db.ts` (schema/migrations).
+
+## Status (verified 2026-12-20)
+
+- **Volume migration: EXECUTED.** Prod data lives on the external named
+  volume `brick-tracker_brick-tracker-data` (live since ~18:26 CET; data
+  verified, `healthz` 200; the compose swap merged as `c89178b`; the old
+  bind directory is quarantined in place, untouched).
+- **Layer 2: APPLIED.** zerobyte mounts the prod volume READ-ONLY at
+  `/brick-data`, the pre-backup webhook origin `http://brick-tracker:5000`
+  is allowlisted, and repository `brick-in-pi` is initialized on the rest
+  server.
+- **Snapshot endpoint: RUNNING but DISABLED (fail-closed 404).** Code is
+  live since the ~18:33:56 CET image rebuild (`47db2ff`), but
+  `BACKUP_HOOK_TOKEN` is not yet staged in OpenBao (owner action); one
+  redeploy after staging activates it.
+
+Runbook of record for the migration: `brick-tracker/MIGRATION.md` in the
+`selfhosted-deployments` repo (step 6 = the compose swap, merged as
+`c89178b`). That is the only runbook — this skill points at it and does
+not copy the steps.
 
 ## Backup
 
@@ -58,21 +79,28 @@ database on demand:
   `caddy_public` docker network — internal origin
   `http://brick-tracker:5000`, path `/api/v1/backup/snapshot` (confirmed by
   ops). The host-published `:5000` is a fallback. The Caddy sites
-  (`:8090`/`:8089`) are catch-alls, so the path is publicly reachable until
-  the ops-side santa-style 404 block lands (planned before activation); the
-  endpoint is built to assume untrusted traffic regardless — constant-time
-  token compare, production strength guard, non-2xx fail-closed semantics.
+  (`:8090`/`:8089`) are catch-alls; the ops-side santa-style 404 block on
+  the backup path is live on both public sites since 2026-12-20 ~18:20 CET
+  (verified: public 404 with empty body on the hook path and its query
+  variant). The endpoint is still built to assume untrusted traffic
+  regardless — constant-time token compare, production strength guard,
+  non-2xx fail-closed semantics.
 
-### Layer 2 — zerobyte volume snapshot job (PLANNED — owner wiring)
+### Layer 2 — zerobyte volume snapshot job (APPLIED — configured 2026-12-20)
 
-**No automated zerobyte snapshots of prod exist yet.** The app-side
-endpoint above is delivered; creating the zerobyte job (source, schedule,
-retention, pre-backup webhook) is an owner action in the zerobyte UI —
-agents never create zerobyte resources, schedules or credentials. Until the
-job exists, treat prod as having no automated backups; the cold copy below
-remains the ad-hoc method.
+**Automated zerobyte snapshots of prod are configured and live** (verified
+2026-12-20): the prod volume is mounted into zerobyte READ-ONLY at
+`/brick-data`, the pre-backup webhook origin `http://brick-tracker:5000` is
+allowlisted, and repository `brick-in-pi` is initialized on the rest
+server. Schedules, retention and credentials stay owner-managed in the
+zerobyte UI — agents never create zerobyte resources, schedules or
+credentials. The cold copy below remains the ad-hoc fallback.
 
 Cold copy (simplest, always consistent) — brief prod downtime:
+
+> 2026-12-20: prod data moved to the external named volume (see Status);
+> the `./brick-tracker-data` paths below now refer to the quarantined old
+> bind dir — adapt to the volume before relying on this fallback.
 
 ```bash
 docker compose stop brick-tracker
@@ -80,7 +108,7 @@ cp -a ./brick-tracker-data "./brick-tracker-data.bak-$(date -u +%Y%m%dT%H%M%SZ)"
 docker compose start brick-tracker
 ```
 
-Freshness (once the zerobyte job exists): newest snapshot younger than 26h
+Freshness: newest snapshot younger than 26h
 and containing `brick-snapshot.db` (+ the `uploads/` copy). If stale or
 failing: state last-good backup age and fix the job before anything else.
 
@@ -144,8 +172,8 @@ restore `/app/data` from backup first, then revert, then redeploy.
 - Never copy prod data into preprod outside documented demo seeding.
 - Never mix preprod and prod data (no cross-volume restores, no prod →
   preprod copies outside documented demo seeding).
-- Never claim a zerobyte schedule/snapshot exists — check the zerobyte UI;
-  as of 2026-12 the job is planned only (app-side endpoint is delivered).
+- Never claim a zerobyte schedule/snapshot exists — check the zerobyte UI
+  and the rest server; Layer 2 records the status as of 2026-12-20.
 - Agents never create zerobyte resources, schedules or credentials, and
   never create or store secret values (the hook token lives in OpenBao,
   owner-managed).
