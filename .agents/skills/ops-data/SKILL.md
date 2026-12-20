@@ -35,10 +35,14 @@ Sources of truth: `compose.yaml` (external named volume), `server/backup.ts` +
   `BACKUP_HOOK_TOKEN` is not yet staged in OpenBao (owner action); one
   redeploy after staging activates it.
 
-Runbook of record for the migration: `brick-tracker/MIGRATION.md` in the
-`selfhosted-deployments` repo (step 6 = the compose swap, merged as
-`c89178b`). That is the only runbook — this skill points at it and does
-not copy the steps.
+Durable records for the migration (this skill points at them and does
+not copy the steps): the migration/execution record is the app-factory
+manifest `apps/brick/app.json` (`operations.backup` section) in the
+`selfhosted-deployments` repo, and the rollout record is
+`Backups/PROVISIONING.md` in the same repo. The former
+`brick-tracker/MIGRATION.md` runbook has been deleted from
+`selfhosted-deployments` main — its content is consolidated into those
+two records.
 
 ## Backup
 
