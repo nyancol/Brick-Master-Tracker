@@ -53,13 +53,34 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# fetch <sub-secret>: its data map as "key=value" lines on stdout
+# fetch <sub-secret>: its data map as "key=value" lines on stdout.
+# A 404 (absent entry) stays silent — optional entries rely on that. Any
+# other failure emits a ::warning:: and yields empty values: required
+# entries are still caught by the MISSING check below, optional ones degrade
+# to their disabled state. Never a python traceback for a routine absence.
 fetch() {
-  curl -fsS -H "X-Vault-Token: $BAO_TOKEN" \
-    "$BAO_ADDR/v1/secret/data/brick/preprod/$1" \
-    | python3 -c 'import sys,json
+  local resp status body
+  resp="$(curl -sS -H "X-Vault-Token: $BAO_TOKEN" \
+    -w $'\n%{http_code}' "$BAO_ADDR/v1/secret/data/brick/preprod/$1" 2>/dev/null)" || resp=""
+  status="${resp##*$'\n'}"
+  body="${resp%$'\n'*}"
+  if [ "$status" = "200" ]; then
+    # Guard the parse too: a 200 with a non-JSON / non-KV body (proxy error
+    # page, malformed envelope) must degrade to the same warning path, not a
+    # python traceback followed by silently-empty values.
+    if printf '%s' "$body" | python3 -c 'import sys,json
 for k, v in sorted(json.load(sys.stdin)["data"]["data"].items()):
-    print(f"{k}={v}")'
+    print(f"{k}={v}")' 2>/dev/null; then
+      return 0
+    fi
+    echo "::warning::OpenBao returned an unreadable body for brick/preprod/$1 (HTTP 200) — treating values as absent" >&2
+    return 0
+  fi
+  if [ "$status" = "404" ]; then
+    return 0  # absent entry: silent, values stay empty
+  fi
+  echo "::warning::OpenBao read for brick/preprod/$1 failed (HTTP ${status:-none}) — treating values as absent" >&2
+  return 0
 }
 
 # q <value>: double-quote values containing whitespace, quotes or backslashes
@@ -72,9 +93,11 @@ q() {
   fi
 }
 
-# get <sub> <field>: single value (empty if absent)
+# get <sub> <field>: single value (empty if absent). fetch manages its own
+# stderr now (silent 404-absence, ::warning:: on real failures) — don't
+# re-silence it here.
 get() {
-  fetch "$1" 2>/dev/null | sed -n "s/^$2=//p" | head -1
+  fetch "$1" | sed -n "s/^$2=//p" | head -1
 }
 
 {
@@ -111,6 +134,13 @@ EOT
   echo "OIDC_ISSUER=$(q "$(get pocketid/client_u2m issuer)")"
   echo "OIDC_CLIENT_ID=$(q "$(get pocketid/client_u2m client_id)")"
   echo "OIDC_CLIENT_SECRET=$(q "$(get pocketid/client_u2m client_secret)")"
+  # OPTIONAL backup snapshot hook (zerobyte pre-backup webhook). Absent vault
+  # entry (secret/brick/preprod/backup) → empty value → the endpoint stays
+  # disabled (fail closed). Deliberately NOT in the required-keys check below;
+  # never log or commit the value — reference the vault path only. Reaching
+  # the preprod container additionally needs a compose env passthrough
+  # (deploy config — owner action, intentionally out of the app PR).
+  echo "BACKUP_HOOK_TOKEN=$(q "$(get backup hook_secret)")"
 } > "$OUT"
 chmod 600 "$OUT"
 

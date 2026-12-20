@@ -16,40 +16,106 @@ SQLite WAL mode, see `server/db.ts`). The only writer to app data
 outside the app itself — and it stays narrow: restores replace the prod
 volume only on explicit order.
 
-Sources of truth: `compose.yaml` (bind mount), `server/db.ts` (schema/migrations).
+Sources of truth: `compose.yaml` (bind mount), `server/backup.ts` + `server/app.ts`
+(snapshot endpoint), `server/db.ts` (schema/migrations).
 
 ## Backup
 
-Prod SQLite lives on the host at `./brick-tracker-data/` (bind mount, not a
-named volume). Snapshot it with a filesystem copy while the app is stopped,
-or with the SQLite backup API while running:
+Two layers, one rule: the app itself writes the only SQLite file anyone is
+allowed to copy, and restores replace prod data only on explicit order.
+
+### Layer 1 — app-consistent snapshot endpoint (implemented)
+
+The app writes an app-consistent, integrity-checked snapshot of its live WAL
+database on demand:
+
+- **Contract:** `POST /api/v1/backup/snapshot`, header
+  `Authorization: Bearer <BACKUP_HOOK_TOKEN>`. Body: none required —
+  zerobyte's default JSON backup-context body is tolerated and ignored.
+- **Auth:** scoped hook secret (OpenBao `secret/brick/<env>/backup`, field
+  `hook_secret` → env `BACKUP_HOOK_TOKEN` at boot; NOT the Pocket ID
+  session/API-token machinery, NOT public). Unset/empty token = endpoint
+  disabled (404, fail closed); in production a non-empty token shorter than
+  32 chars fails the boot. Generate the secret as a single-line random
+  string (32+ chars, no quotes or newlines — quoting would mangle it on the
+  env-file path). Creating the KV entry is an owner action.
+- **Non-2xx = fail closed:** any auth failure (401/403), concurrent snapshot
+  (409), or failed snapshot (500) means the calling webhook must abort the
+  volume snapshot job — no unverified state is ever captured.
+- **Output:** `/app/data/brick-snapshot.db` — better-sqlite3 online backup
+  (`db.backup()`) into a temp file in the same directory, fsynced,
+  `PRAGMA integrity_check`ed (readonly open), then atomically renamed. A
+  failed snapshot never clobbers the previous good file. Single
+  self-contained file, no `-wal`/`-shm` sidecars.
+- **uploads/ split:** chronicle images (IMAGE_PATH, default `uploads/`) are
+  NOT part of the snapshot — the zerobyte job copies that directory directly
+  from the mount. Only the SQLite file travels through the endpoint.
+- **Duration:** seconds-scale for this db size; the zerobyte webhook timeout
+  must be >= 60s (the endpoint is allowed to use it; it is never
+  short-timed-out on the app side). Measure with
+  `curl -sS -o /dev/null -w '%{time_total}' -X POST -H "Authorization: Bearer $TOKEN" http://brick-tracker:5000/api/v1/backup/snapshot`.
+- **Reachability (zerobyte → app):** target the prod container on the shared
+  docker network — `http://brick-tracker:5000/api/v1/backup/snapshot`
+  (assumption to verify when wiring the job: zerobyte must be attached to a
+  network that reaches the `brick-tracker` container). The host-published
+  `:5000` is a fallback. The Caddy public route stays clean — no dedicated
+  public path is added app-side.
+
+### Layer 2 — zerobyte volume snapshot job (PLANNED — owner wiring)
+
+**No automated zerobyte snapshots of prod exist yet.** The app-side
+endpoint above is delivered; creating the zerobyte job (source, schedule,
+retention, pre-backup webhook) is an owner action in the zerobyte UI —
+agents never create zerobyte resources, schedules or credentials. Until the
+job exists, treat prod as having no automated backups; the cold copy below
+remains the ad-hoc method.
+
+Cold copy (simplest, always consistent) — brief prod downtime:
 
 ```bash
-# Cold copy (simplest, always consistent) — brief prod downtime:
 docker compose stop brick-tracker
 cp -a ./brick-tracker-data "./brick-tracker-data.bak-$(date -u +%Y%m%dT%H%M%SZ)"
 docker compose start brick-tracker
 ```
 
-Freshness check: newest backup younger than 26h and containing `brick.db`
-(+ `-wal`/`-shm`). If stale or failing: state last-good backup age and fix
-the job before anything else.
+Freshness (once the zerobyte job exists): newest snapshot younger than 26h
+and containing `brick-snapshot.db` (+ the `uploads/` copy). If stale or
+failing: state last-good backup age and fix the job before anything else.
 
 ### Restore (explicit order ONLY)
+
+Rehearsal first: restore into a scratch directory/volume, serve it with a
+scratch compose project (never the prod container, never preprod data), run
+the integrity + health checks below, and only then trust the procedure.
+`brick-tracker-preprod-data` is never a restore source or target for prod.
+
+A REAL restore of the prod volume (explicit order only):
 
 ```bash
 docker compose stop brick-tracker
 # replace ./brick-tracker-data content from the chosen backup, then:
-docker compose start brick-tracker
-# integrity + health:
+# 1. QUARANTINE the old database trio — move aside so an old WAL cannot
+#    replay over the restored data (a stale -wal next to a fresh brick.db
+#    would corrupt it):
+for f in brick.db brick.db-wal brick.db-shm; do
+  [ -f "./brick-tracker-data/$f" ] && \
+    mv "./brick-tracker-data/$f" "./brick-tracker-data/$f.quarantined-$(date +%Y%m%d-%H%M%S)"
+done
+# 2. Place the restored snapshot as brick.db (the restored content contains
+#    the app-written brick-snapshot.db; snapshots taken before the snapshot
+#    endpoint existed have no such file — escalate instead of promoting a raw
+#    live brick.db copy, which carries WAL-replay risk):
+mv ./brick-tracker-data/brick-snapshot.db ./brick-tracker-data/brick.db
+# 3. integrity_check BEFORE start:
 docker compose exec brick-tracker node -e "const D=require('better-sqlite3');const db=D('/app/data/brick.db',{readonly:true});console.log(db.prepare('PRAGMA integrity_check').get());db.close()"
+docker compose start brick-tracker
+# 4. Health:
 curl -sS https://<prod-domain>/api/healthz  # want 200 {"status":"ok"}
 ```
 
-- Rehearsal first (before trusting a new backup, yearly after): restore to a
-  temp directory, serve with a scratch compose project, `integrity_check` =
-  `ok` + health `{"status":"ok"}`. `brick-tracker-preprod-data` is never a
-  restore source or target for prod.
+- Never start the app on a snapshot that has not passed `integrity_check`.
+- If the restored snapshot itself fails `integrity_check`, quarantine it too
+  and escalate — do not start the app on a bad file.
 - Report only counts and verdicts; never dump row contents beyond what the
   API already exposes.
 - **Unaffected by OpenBao secret delivery:** secrets are not in the SQLite
@@ -74,3 +140,10 @@ restore `/app/data` from backup first, then revert, then redeploy.
 - Never restore a backup that failed `integrity_check` without flagging
   it and proposing the previous backup instead.
 - Never copy prod data into preprod outside documented demo seeding.
+- Never mix preprod and prod data (no cross-volume restores, no prod →
+  preprod copies outside documented demo seeding).
+- Never claim a zerobyte schedule/snapshot exists — check the zerobyte UI;
+  as of 2026-12 the job is planned only (app-side endpoint is delivered).
+- Agents never create zerobyte resources, schedules or credentials, and
+  never create or store secret values (the hook token lives in OpenBao,
+  owner-managed).
