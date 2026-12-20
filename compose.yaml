@@ -72,7 +72,15 @@ services:
       - telemetry
       - openbao
     volumes:
-      - ./brick-tracker-data:/app/data
+      # External named volume `brick-tracker_brick-tracker-data` (compose
+      # project `brick-tracker` + volume `brick-tracker-data`) — the santa
+      # pattern (`secret-santa_secret-santa-data` at /data). Still mounted
+      # at /app/data so brick.db (SQLite, WAL mode), its -wal/-shm sidecars
+      # and uploads/ all live in the volume. External: compose never
+      # creates it — the one-time migration runbook (selfhosted-deployments
+      # repo, brick-tracker/MIGRATION.md) must create and populate it
+      # first; an empty volume boots an empty brick.
+      - brick-tracker_brick-tracker-data:/app/data
 
 networks:
   caddy_public:
@@ -89,3 +97,13 @@ networks:
   openbao:
     external: true
     name: "openbao_default"
+
+# External volume owned by this stack (compose project `brick-tracker`,
+# volume `brick-tracker-data`). External: compose never creates or removes
+# it, and a missing volume fails the deploy instead of silently booting on
+# an empty one; renaming either side orphans the data. The Backups stack
+# mounts it read-only (selfhosted-deployments Backups/compose.yaml,
+# /brick-data) — zerobyte/restic only read.
+volumes:
+  brick-tracker_brick-tracker-data:
+    external: true
