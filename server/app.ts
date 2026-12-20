@@ -43,11 +43,34 @@ import {
   requireReadApi,
   requireWriteApi,
   getRequestActorId,
+  extractBearer,
   READ_SCOPE,
   WRITE_SCOPE,
 } from "./apiAuth.js";
+import {
+  createBackupSnapshot,
+  snapshotDir,
+  tokensMatch,
+  type BackupSnapshotResult,
+} from "./backup.js";
 
 const SqliteStore = createSqliteStore(session);
+
+// Backup snapshot hook token (zerobyte pre-backup webhook). Read + validated
+// before any boot side effect: the endpoint is reachable through the same
+// public /api mount as the rest of the API, so a present-but-weak token would
+// be a brute-forceable credential — same bar as SESSION_SECRET (production
+// only: unset stays free, presence demands strength).
+const backupHookToken = (process.env.BACKUP_HOOK_TOKEN ?? "").trim();
+if (
+  process.env.NODE_ENV === "production" &&
+  backupHookToken !== "" &&
+  backupHookToken.length < 32
+) {
+  throw new Error(
+    "BACKUP_HOOK_TOKEN must be at least 32 characters in production (or unset to disable the backup snapshot endpoint). Generate with: openssl rand -hex 32",
+  );
+}
 
 const uploadsDir = resolve(
   process.env.IMAGE_PATH ?? join(process.env.DATA_PATH ?? "/app/data", "uploads"),
@@ -390,6 +413,7 @@ const swaggerSpec = swaggerJsdoc({
       { name: "Transfers", description: "Transfer history, stories, and brick transfer actions" },
       { name: "Marginalia", description: "Glosses (comments) on chronicle entries" },
       { name: "Uploads", description: "Image upload and management for transfer stories" },
+      { name: "Backup", description: "Internal backup snapshot hook (machine-to-machine)" },
     ],
     components: {
       securitySchemes: {
@@ -403,6 +427,13 @@ const swaggerSpec = swaggerJsdoc({
           scheme: "bearer",
           bearerFormat: "JWT",
           description: `Pocket ID API token (RFC 8707 resource access token). Requires scope ${READ_SCOPE} for reads, ${WRITE_SCOPE} for brick transfers and chronicle glosses (${WRITE_SCOPE} implies read).`,
+        },
+        backupHookAuth: {
+          type: "http",
+          scheme: "bearer",
+          description:
+            "Static backup hook secret (env BACKUP_HOOK_TOKEN, delivered from OpenBao at boot). " +
+            "Not a Pocket ID token — used only by the backup job's webhook.",
         },
       },
     },
@@ -2491,5 +2522,130 @@ app.get("/uploads/:filename", requireReadApi, (req, res) => {
     res.status(500).json({ error: "Internal server error" });
   }
 });
+
+// =============================================================================
+// Backup snapshot hook — internal, machine-to-machine (zerobyte pre-backup
+// webhook). Authenticated with the static BACKUP_HOOK_TOKEN bearer secret
+// delivered from OpenBao (secret/brick/<env>/backup, field hook_secret) —
+// deliberately NOT the Pocket ID API-token machinery: a webhook cannot run an
+// OAuth flow per call, a single-purpose secret is narrower than an API scope,
+// and it stays revocable independently (vault edit + restart). Unset/empty
+// token = the route is not registered → 404 (fail closed); boot is never
+// affected. The chronicle images directory (uploads/) is NOT part of the
+// snapshot — the backup job copies it directly from the volume while
+// excluding the live brick.db/-wal/-shm (see .agents/skills/ops-data/SKILL.md).
+// =============================================================================
+
+if (backupHookToken) {
+  // One snapshot at a time: better-sqlite3 rejects interleaved backups on the
+  // same handle and the temp file name is per-process. A concurrent webhook
+  // gets a clean 409 (non-2xx → caller fails closed) instead of a
+  // half-finished race.
+  let inFlight: Promise<BackupSnapshotResult> | null = null;
+
+  // POST /v1/backup/snapshot — the app is mounted at /api (dev: Vite
+  // middleware; prod: server/index.ts), so this serves /api/v1/backup/snapshot.
+  /**
+   * @openapi
+   * /v1/backup/snapshot:
+   *   post:
+   *     tags: [Backup]
+   *     summary: Write an app-consistent SQLite snapshot (internal hook)
+   *     operationId: createBackupSnapshot
+   *     security:
+   *       - backupHookAuth: []
+   *     description: >
+   *       Internal machine-to-machine hook for the backup job's pre-backup
+   *       webhook. Writes an app-consistent, integrity-checked online snapshot
+   *       of the live SQLite database to DATA_PATH/brick-snapshot.db (single
+   *       self-contained file, no WAL replay needed on restore) and answers ok
+   *       only when PRAGMA integrity_check passes. Uploaded chronicle images
+   *       (uploads/) are NOT part of the snapshot — the backup job copies that
+   *       directory directly from the volume. Any non-2xx response (or a
+   *       timeout) means the caller must abort its volume snapshot: no
+   *       unverified state is ever captured.
+   *     responses:
+   *       200:
+   *         description: Snapshot written and verified
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 status:
+   *                   type: string
+   *                   example: ok
+   *                 integrity:
+   *                   type: string
+   *                   example: ok
+   *                 bytes:
+   *                   type: integer
+   *                   description: Size of the finished snapshot in bytes
+   *                 durationMs:
+   *                   type: integer
+   *                   description: Wall-clock duration of the snapshot sequence
+   *       401:
+   *         description: Missing or malformed bearer token
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: "#/components/schemas/Error"
+   *       403:
+   *         description: Invalid bearer token
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: "#/components/schemas/Error"
+   *       409:
+   *         description: Snapshot already in progress
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: "#/components/schemas/Error"
+   *       500:
+   *         description: Snapshot failed (the previous snapshot is untouched)
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: "#/components/schemas/Error"
+   */
+  app.post("/v1/backup/snapshot", async (req, res) => {
+    const token = extractBearer(req);
+    if (!token) {
+      res.status(401).json({ error: "Authentication required" });
+      return;
+    }
+    if (!tokensMatch(token, backupHookToken)) {
+      req.log.warn("Backup snapshot hook rejected — invalid bearer token");
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+    if (inFlight) {
+      res.status(409).json({ error: "Backup snapshot already in progress" });
+      return;
+    }
+    // Assigned synchronously before any await: two requests cannot both pass
+    // the 409 check above, so the guard is race-free by construction.
+    inFlight = createBackupSnapshot(db, { dir: snapshotDir() }).finally(() => {
+      inFlight = null;
+    });
+    try {
+      const result = await inFlight;
+      req.log.info(
+        { bytes: result.bytes, durationMs: result.durationMs },
+        "Backup snapshot written",
+      );
+      res.status(200).json({
+        status: "ok",
+        integrity: "ok",
+        bytes: result.bytes,
+        durationMs: result.durationMs,
+      });
+    } catch (err) {
+      req.log.error({ err }, "POST /v1/backup/snapshot failed");
+      res.status(500).json({ error: "Backup snapshot failed" });
+    }
+  });
+}
 
 export default app;
