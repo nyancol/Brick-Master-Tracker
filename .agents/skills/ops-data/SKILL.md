@@ -58,10 +58,11 @@ database on demand:
   `caddy_public` docker network — internal origin
   `http://brick-tracker:5000`, path `/api/v1/backup/snapshot` (confirmed by
   ops). The host-published `:5000` is a fallback. The Caddy sites
-  (`:8090`/`:8089`) are catch-alls, so the path is publicly reachable until
-  the ops-side santa-style 404 block lands (planned before activation); the
-  endpoint is built to assume untrusted traffic regardless — constant-time
-  token compare, production strength guard, non-2xx fail-closed semantics.
+  (`:8090`/`:8089`) are catch-alls; the ops-side santa-style 404 block on
+  the backup path is live on both public sites since 2026-12-20 (verified).
+  The endpoint is still built to assume untrusted traffic regardless —
+  constant-time token compare, production strength guard, non-2xx
+  fail-closed semantics.
 
 ### Layer 2 — zerobyte volume snapshot job (PLANNED — owner wiring)
 
