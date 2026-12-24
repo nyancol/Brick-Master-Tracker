@@ -15,9 +15,11 @@ agents: **Brick Planner** (Role A, `/spec` — creates the spec, docs only)
 and **Brick Builder** (Role B, `/implement` — implements the spec change
 against the locked spec, or the issue scope on the trivial fast-path). Orca hard stops apply to every ops-* agent: never
 merge, never claim preprod (the `preview` label evicts the single slot —
-human decides), never push `v*` tags. Exception: `ops-incident` rollback
-(`git revert` + push to `main`) and `ops-data` restore run ONLY on
-explicit human order.
+human decides), never push `v*` tags. The release workflow (not an agent)
+fast-forwards `production`; Arcane syncs `production` and redeploys prod;
+main merges do not deploy prod. Exception: `ops-incident` rollback
+(`git revert` + push to `main`, then a new patch release tag human pushes)
+and `ops-data` restore run ONLY on explicit human order.
 
 Sources of truth mirrored by this family: `compose.yaml`, `compose.preprod.yaml`
 (plus `.env` per environment), `.github/` (workflows + dependabot.yml), `Dockerfile`.
@@ -44,9 +46,11 @@ version-bump branch/PR plus its `v*` tag push (ship skill).
 These rules live here once; the leaf skills point back to them. Load this
 router whenever you act under an ops-* skill and it is not already loaded.
 
-- **Deploy ownership:** the agent verifies and prepares — production deploys
-  follow `main`. Never build, restart, or `exec` into prod; never touch prod
-  `/app/data` directly. Sole exception: the `ops-data` restore path
+- **Deploy ownership:** the agent verifies and prepares — Arcane syncs the
+  `production` branch, advanced only by the release workflow (fast-forward
+  on a `v*` tag); main merges do not deploy prod. Never build, restart, or
+  `exec` into prod; never touch prod `/app/data` directly. Sole exception:
+  the `ops-data` restore path
   (`docker stop` / restore into `brick-tracker-data` / `docker start` +
   integrity check), which runs ONLY on explicit order.
 - **Spec-gated workflow (Orca):** every ops-* agent also obeys `.agents/SPEC_GATED_WORKFLOW.md`.

@@ -1,11 +1,14 @@
-# Release: tag-driven GitHub Release with SBOM.
+# Release: tag-driven GitHub Release with SBOM and production promotion.
 # Cut a release with:
 #   pnpm version <patch|minor|major>   # bumps package.json + CHANGELOG entry, commits + tags vX.Y.Z
 #   git push origin main --tags
 # Pushing a `v*` tag runs this workflow: verifies package.json version ==
 # tag, CHANGELOG has an entry, then builds (server+docker), generates
-# SBOM (anchore/sbom-action), and publishes a GitHub Release with the
-# SBOM + CHANGELOG excerpt. No deploys — production follows main separately.
+# SBOM (anchore/sbom-action), publishes a GitHub Release with the
+# SBOM + CHANGELOG excerpt, and promotes the release commit to the
+# `production` branch (fast-forward only after verifying the commit is on
+# main), which Arcane syncs and redeploys to production. Main merges do not
+# deploy prod.
 name: Release
 
 on:
@@ -82,3 +85,17 @@ jobs:
         with:
           body_path: /tmp/notes.md
           files: sbom-${{ github.ref_name }}.spdx.json
+
+      - name: Verify release commit is an ancestor of main
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::release commit $(git rev-parse HEAD) is not an ancestor of origin/main — refusing to promote an unmerged tag"
+            exit 1
+          fi
+
+      - name: Promote release to production
+        run: |
+          # Fast-forward only: never force-push. A non-fast-forward push fails,
+          # leaving production untouched until the branch history is reconciled.
+          git push origin HEAD:refs/heads/production
