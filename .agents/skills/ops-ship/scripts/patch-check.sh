@@ -3,8 +3,8 @@
 # Lists open Dependabot PRs (npm + docker, per .github/dependabot.yml) and
 # the latest SAST (sast.yml) run on main. Read-only: merges, rebuilds, and
 # deploys nothing; the monthly pass itself (audit + review + rebuild +
-# tests/typecheck/SAST + preprod drill, prod via main) stays a human-driven
-# drill per the ops-resilience design.
+# tests/typecheck/SAST + preprod drill, then prod via the next release tag)
+# stays a human-driven drill per the ops-resilience design.
 # Host-side (needs gh + jq). Exit 0 = checked ok, 1 = attention needed
 # (SAST failed on main, or dependabot.yml missing from the checkout),
 # 2 = check errored (indeterminate — NOT a verdict, fix access and re-run).
