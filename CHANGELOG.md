@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.7.0] - 2027-01-01
+
+### Added
+
+- Chronicle photo attachments now open in an in-app dialog instead of a new
+  browser tab; the dialog closes via the window button, backdrop click, or
+  Escape and locks background scrolling while open.
+
+### Fixed
+
+- Overrode transitive `js-yaml` to 4.3.3 (GHSA-2xrw-5p2q-h55j) to clear the
+  high-severity audit gate.
+
 ## [0.4.0] - 2026-12-02
 
 ### Added
