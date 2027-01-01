@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import WindowFrame from "@/components/kitsch/WindowFrame";
 import {
   useTransfers,
   fetchTransferStory,
@@ -331,6 +332,7 @@ function PhotoGallery({
   onDeleteImage: (id: number) => void;
 }) {
   const [uploading, setUploading] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<TransferImage | null>(null);
   const fileInputRef = useCallback(
     (el: HTMLInputElement | null) => {
       if (!el) return;
@@ -386,13 +388,18 @@ function PhotoGallery({
               key={img.id}
               className="relative w-24 h-24 rounded-sm overflow-hidden border border-gold/40 group"
             >
-              <a href={`/api/uploads/${img.filename}`} target="_blank" rel="noopener noreferrer">
+              <button
+                type="button"
+                onClick={() => setSelectedImage(img)}
+                className="block w-full h-full cursor-zoom-in"
+                aria-label={img.originalName}
+              >
                 <img
                   src={`/api/uploads/${img.filename}`}
                   alt={img.originalName}
                   className="w-full h-full object-cover"
                 />
-              </a>
+              </button>
               {isActor && (
                 <button
                   className="absolute top-1 right-1 bg-black/60 rounded-sm p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
@@ -428,6 +435,52 @@ function PhotoGallery({
           </Button>
         </>
       )}
+      {selectedImage && (
+        <PhotoDialog image={selectedImage} onClose={() => setSelectedImage(null)} />
+      )}
+    </div>
+  );
+}
+
+function PhotoDialog({ image, onClose }: { image: TransferImage; onClose: () => void }) {
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={image.originalName}
+        className="w-full max-w-4xl animate-seal-stamp"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <WindowFrame
+          title={image.originalName}
+          onClose={onClose}
+          className="border-2 border-gold/50 shadow-2xl"
+          contentClassName="p-3 sm:p-4 flex items-center justify-center"
+        >
+          <img
+            src={`/api/uploads/${image.filename}`}
+            alt={image.originalName}
+            className="max-h-[75vh] max-w-full object-contain border border-gold/40 bg-black/40"
+          />
+        </WindowFrame>
+      </div>
     </div>
   );
 }
