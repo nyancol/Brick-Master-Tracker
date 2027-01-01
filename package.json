@@ -18,7 +18,7 @@
     "@opentelemetry/core": "^2.12.1",
     "@opentelemetry/exporter-metrics-otlp-http": "^0.222.0",
     "@opentelemetry/exporter-trace-otlp-http": "^0.222.0",
-    "@opentelemetry/instrumentation-express": "^0.70.0",
+    "@opentelemetry/instrumentation-express": "^0.75.0",
     "@opentelemetry/instrumentation-http": "^0.222.0",
     "@opentelemetry/resources": "^2.12.1",
     "@opentelemetry/sdk-metrics": "^2.12.1",
